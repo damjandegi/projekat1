@@ -1,0 +1,1249 @@
+```html
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mandem Bar - Digitalni meni</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --cream: #211D22;
+    --brown: #B9A99B;
+    --text: #F7F1EC;
+    --darkgrey: #393035;
+    --gold: #E5B879;
+}
+
+body {
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+
+.hero {
+    width: 100%;
+    min-height: 100vh;
+    background:
+        linear-gradient(rgba(0,0,0,.30), rgba(0,0,0,.40)),
+        url("mandembar.png") center / cover no-repeat;
+    color: white;
+    position: relative;
+}
+
+header {
+    width: 100%;
+    height: 12vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    background: rgba(33,29,34,.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    transition: transform .3s ease;
+}
+
+header.hide {
+    transform: translateY(-100%);
+}
+
+.logo {
+    width: 10%;
+    height: 80%;
+    object-fit: contain;
+}
+
+.hero-title {
+    position: absolute;
+    left: 50%;
+    top: 68%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    text-align: center;
+}
+
+.hero-title p {
+    font-size: clamp(.9rem, 1.2vw, 1.2rem);
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 1%;
+}
+
+.hero-title h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 4.5vw, 4.5rem);
+    font-weight: 800;
+    font-style: italic;
+    text-shadow: 0 4px 15px rgba(0,0,0,.45);
+}
+
+main {
+    width: 100%;
+    background: var(--cream);
+    padding: 4% 0 7%;
+}
+
+.menu-section {
+    width: 80%;
+    margin: 0 auto 5%;
+}
+
+.section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.7rem, 2.2vw, 2.4rem);
+    margin-bottom: 4%;
+    font-weight: 800;
+    font-style: italic;
+    color: var(--gold);
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2%;
+    row-gap: 2rem;
+}
+
+.card {
+    display: block;
+    overflow: hidden;
+    border-radius: .7rem;
+    background: var(--darkgrey);
+    color: var(--text);
+    text-decoration: none;
+    border: 1px solid rgba(229,184,121,.15);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.25);
+    cursor: pointer;
+    transition: .25s ease;
+}
+
+.card:hover {
+    transform: translateY(-.5rem);
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(232,62,155,.15);
+}
+
+.card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.15 / 1;
+    object-fit: contain;
+    padding: 8%;
+}
+
+.card-name {
+    min-height: 4.2rem;
+    padding: 1.2rem 4%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: clamp(.95rem, 1.1vw, 1.15rem);
+    font-weight: 800;
+    font-style: italic;
+    color: var(--text);
+}
+
+.card:hover .card-name {
+    color: var(--gold);
+}
+
+footer {
+    width: 100%;
+    padding: 2.5%;
+    background: #171419;
+    color: var(--text);
+    text-align: center;
+    font-size: .9rem;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: .8px;
+    border-top: 1px solid rgba(229,184,121,.2);
+}
+
+/* ZAMAGLJENA POZADINA */
+
+.menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem;
+    background: rgba(10,8,11,.72);
+    backdrop-filter: blur(13px);
+    -webkit-backdrop-filter: blur(13px);
+    opacity: 0;
+    visibility: hidden;
+    transition: .3s ease;
+}
+
+.menu-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.menu-window {
+    width: min(760px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: linear-gradient(145deg, #30282f, #211c22);
+    border: 1px solid rgba(229,184,121,.4);
+    border-radius: 18px;
+    box-shadow: 0 25px 80px rgba(0,0,0,.65);
+    padding: 2rem 2.5rem;
+    transform: translateY(20px);
+    transition: .3s ease;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold) #30282f;
+}
+
+.menu-overlay.active .menu-window {
+    transform: translateY(0);
+}
+
+.menu-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.3rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(229,184,121,.3);
+}
+
+.menu-heading small {
+    display: block;
+    color: var(--brown);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-bottom: .4rem;
+}
+
+.menu-heading h2 {
+    color: var(--gold);
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    font-style: italic;
+    font-weight: 800;
+}
+
+.back-button {
+    border: 1px solid rgba(229,184,121,.5);
+    border-radius: 30px;
+    background: rgba(229,184,121,.08);
+    color: var(--gold);
+    padding: .75rem 1.1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.back-button:hover {
+    background: var(--gold);
+    color: #211D22;
+}
+
+/* ARTIKLI */
+
+.menu-items {
+    display: flex;
+    flex-direction: column;
+}
+
+.menu-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem .2rem;
+    border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.item-info {
+    min-width: 0;
+}
+
+.item-name {
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.item-description {
+    display: block;
+    margin-top: .25rem;
+    color: #b9aaa9;
+    font-size: .78rem;
+}
+
+.item-price {
+    color: var(--gold);
+    font-size: 1rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* IZBOR KOLIČINE */
+
+.quantity-control {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    flex-shrink: 0;
+}
+
+.quantity-control button {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(229,184,121,.55);
+    background: rgba(229,184,121,.1);
+    color: var(--gold);
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: .2s;
+}
+
+.quantity-control button:hover {
+    background: var(--gold);
+    color: #211D22;
+}
+
+.quantity-number {
+    min-width: 16px;
+    text-align: center;
+    font-weight: 800;
+    color: white;
+}
+
+/* KORPA */
+
+.cart-bar {
+    position: fixed;
+    z-index: 2100;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    width: min(500px, calc(100% - 30px));
+    background: linear-gradient(120deg, #a9824e, #e5b879);
+    color: #211D22;
+    border: none;
+    border-radius: 14px;
+    padding: 1rem 1.3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 10px 35px rgba(0,0,0,.4);
+    cursor: pointer;
+    transition: transform .3s ease;
+    font-family: 'DM Sans', sans-serif;
+}
+
+.cart-bar.visible {
+    transform: translateX(-50%) translateY(0);
+}
+
+.cart-label {
+    text-align: left;
+    font-weight: 800;
+}
+
+.cart-label small {
+    display: block;
+    font-size: .72rem;
+    font-weight: 600;
+    opacity: .8;
+}
+
+.cart-total {
+    font-size: 1.1rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* KORPA - PREGLED PORUDŽBINE */
+
+.cart-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.cart-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+    padding: .8rem 0;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+}
+
+.cart-line-name {
+    font-weight: 700;
+}
+
+.cart-line-detail {
+    color: #b9aaa9;
+    font-size: .8rem;
+    margin-top: .2rem;
+}
+
+.cart-line-price {
+    color: var(--gold);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.cart-total-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 0;
+    border-top: 1px solid rgba(229,184,121,.4);
+    color: var(--gold);
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.order-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .8rem;
+    margin-top: .5rem;
+}
+
+.order-fields input {
+    width: 100%;
+    padding: .9rem;
+    border-radius: 9px;
+    border: 1px solid rgba(229,184,121,.35);
+    background: #211c22;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+}
+
+.order-fields input:focus {
+    border-color: var(--gold);
+}
+
+.order-button {
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    border-radius: 10px;
+    background: var(--gold);
+    color: #211D22;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.order-button:hover {
+    background: #f2ce96;
+}
+
+.empty-cart {
+    text-align: center;
+    color: #b9aaa9;
+    padding: 2rem 0;
+}
+
+.menu-note {
+    margin-top: 1.5rem;
+    color: #aa9d98;
+    text-align: center;
+    font-size: .75rem;
+    font-style: italic;
+}
+
+@media (max-width: 700px) {
+    .menu-section {
+        width: 90%;
+    }
+
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        row-gap: 1.5rem;
+    }
+
+    .hero-title {
+        top: 65%;
+    }
+
+    .logo {
+        width: 25%;
+    }
+
+    .hero-title h1 {
+        font-size: clamp(2.5rem, 9vw, 3.5rem);
+    }
+
+    .menu-overlay {
+        padding: .7rem;
+    }
+
+    .menu-window {
+        max-height: 88vh;
+        padding: 1.3rem 1.1rem;
+    }
+
+    .menu-top {
+        align-items: flex-start;
+    }
+
+    .back-button {
+        padding: .65rem .8rem;
+        font-size: .75rem;
+    }
+
+    .item-name {
+        font-size: .9rem;
+    }
+
+    .item-price {
+        font-size: .9rem;
+    }
+
+    .quantity-control {
+        gap: .4rem;
+    }
+
+    .quantity-control button {
+        width: 27px;
+        height: 27px;
+    }
+
+    .order-fields {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="hero">
+    <header>
+        <img class="logo" src="logo.png" alt="Mandem Bar Logo">
+    </header>
+
+    <div class="hero-title">
+        <p>Dobro došli</p>
+        <h1>Digitalni meni</h1>
+    </div>
+</section>
+
+<main>
+    <section class="menu-section">
+        <h2 class="section-title">Bezalkoholna pića</h2>
+
+        <div class="cards">
+            <a class="card" href="#" data-category="kafe">
+                <img src="kafa.png" alt="Kafe">
+                <div class="card-name">Kafe</div>
+            </a>
+
+            <a class="card" href="#" data-category="sokovi">
+                <img src="sokovi.png" alt="Sokovi">
+                <div class="card-name">Sokovi</div>
+            </a>
+
+            <a class="card" href="#" data-category="caj">
+                <img src="caj.png" alt="Čaj">
+                <div class="card-name">Čaj</div>
+            </a>
+        </div>
+    </section>
+
+    <section class="menu-section">
+        <h2 class="section-title">Alkoholna pića</h2>
+
+        <div class="cards">
+            <a class="card" href="#" data-category="pivo">
+                <img src="pivo.png" alt="Pivo">
+                <div class="card-name">Pivo</div>
+            </a>
+
+            <a class="card" href="#" data-category="kokteli">
+                <img src="kokteli.png" alt="Kokteli">
+                <div class="card-name">Kokteli</div>
+            </a>
+
+            <a class="card" href="#" data-category="vino">
+                <img src="vino.webp" alt="Vino">
+                <div class="card-name">Vino</div>
+            </a>
+
+            <a class="card" href="#" data-category="bonanza">
+                <img src="bonanza.webp" alt="Bonanza">
+                <div class="card-name">Bonanza</div>
+            </a>
+
+            <a class="card" href="#" data-category="bonanza">
+                <img src="bonanza.webp" alt="Bonanza">
+                <div class="card-name">Bonanza</div>
+            </a>
+
+            <a class="card" href="#" data-category="bonanza">
+                <img src="bonanza.webp" alt="Bonanza">
+                <div class="card-name">Bonanza</div>
+            </a>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <p>Mandem Bar | Digitalni meni</p>
+</footer>
+
+<!-- PROZOR KATEGORIJA I KORPE -->
+
+<div class="menu-overlay" id="menuOverlay">
+    <div class="menu-window" role="dialog" aria-modal="true">
+
+        <div class="menu-top">
+            <div class="menu-heading">
+                <small>Mandem Bar</small>
+                <h2 id="menuTitle">Meni</h2>
+            </div>
+
+            <button class="back-button" id="backButton">← Nazad</button>
+        </div>
+
+        <div class="menu-items" id="menuItems"></div>
+
+        <p class="menu-note" id="menuNote">Izaberite količinu željenih artikala.</p>
+    </div>
+</div>
+
+<!-- DUGME KORPE -->
+
+<button class="cart-bar" id="cartBar" type="button">
+    <span class="cart-label">
+        <span id="cartCount">0 artikala</span>
+        <small>Otvori porudžbinu</small>
+    </span>
+    <span class="cart-total" id="cartTotal">0 RSD</span>
+</button>
+
+```html
+```html
+<script>
+const categories = [
+    {
+        name: "Kafe",
+        category: "kafe",
+        items: [
+            { name: "Espresso", price: 180 },
+            { name: "Espresso sa mlekom", price: 200 },
+            { name: "Dupli espresso", price: 250 },
+            { name: "Domaća kafa", price: 180 },
+            { name: "Produženi espresso", price: 190 },
+            { name: "Cappuccino", price: 250 },
+            { name: "Nes kafa", price: 270 },
+            { name: "Nes sa šlagom", price: 300 },
+            { name: "Latte macchiato", price: 300 },
+            { name: "Ice coffee", price: 350 }
+        ]
+    },
+    {
+        name: "Sokovi",
+        category: "sokovi",
+        items: [
+            { name: "Coca-Cola", price: 250 },
+            { name: "Coca-Cola Zero", price: 250 },
+            { name: "Fanta", price: 250 },
+            { name: "Sprite", price: 250 },
+            { name: "Schweppes", price: 260 },
+            { name: "Tonic", price: 260 },
+            { name: "Next sok", price: 250 },
+            { name: "Limunada", price: 300 },
+            { name: "Ceđena pomorandža", price: 400 },
+            { name: "Voda", price: 180 },
+            { name: "Kisela voda", price: 180 }
+        ]
+    },
+    {
+        name: "Čajevi",
+        category: "caj",
+        items: [
+            { name: "Domaći čaj", price: 220 },
+            { name: "Čaj od nane", price: 220 },
+            { name: "Čaj od kamilice", price: 220 },
+            { name: "Šumsko voće", price: 220 },
+            { name: "Zeleni čaj", price: 240 },
+            { name: "Đumbir i limun", price: 260 }
+        ]
+    },
+    {
+        name: "Pivo",
+        category: "pivo",
+        items: [
+            { name: "Jelen 0.33", price: 280 },
+            { name: "Jelen 0.5", price: 320 },
+            { name: "Lav 0.33", price: 280 },
+            { name: "Lav 0.5", price: 320 },
+            { name: "Zaječarsko 0.33", price: 280 },
+            { name: "Zaječarsko 0.5", price: 320 },
+            { name: "Heineken 0.25", price: 350 },
+            { name: "Heineken 0.4", price: 400 },
+            { name: "Nikšićko", price: 300 },
+            { name: "Bezalkoholno pivo", price: 300 }
+        ]
+    },
+    {
+        name: "Kokteli",
+        category: "kokteli",
+        items: [
+            { name: "Mojito", price: 650 },
+            { name: "Aperol Spritz", price: 700 },
+            { name: "Hugo", price: 700 },
+            { name: "Cuba Libre", price: 650 },
+            { name: "Tequila Sunrise", price: 650 },
+            { name: "Sex on the Beach", price: 700 },
+            { name: "Blue Lagoon", price: 650 },
+            { name: "Gin Tonic", price: 650 },
+            { name: "Piña Colada", price: 700 },
+            { name: "Long Island", price: 850 }
+        ]
+    },
+    {
+        name: "Vino",
+        category: "vino",
+        items: [
+            { name: "Vranac", price: 350 },
+            { name: "Cabernet", price: 400 },
+            { name: "Merlot", price: 400 },
+            { name: "Tamjanika", price: 400 },
+            { name: "Chardonnay", price: 400 },
+            { name: "Grašac", price: 350 },
+            { name: "Rose", price: 350 },
+            { name: "Prosecco", price: 500 },
+            { name: "Vino - flaša", price: 1800 }
+        ]
+    },
+    {
+        name: "Bonanza 1",
+        category: "bonanza-1",
+        items: []
+    },
+    {
+        name: "Bonanza 2",
+        category: "bonanza-2",
+        items: []
+    },
+    {
+        name: "Bonanza 3",
+        category: "bonanza-3",
+        items: []
+    }
+];
+
+const cart = {};
+
+const menuOverlay = document.getElementById("menuOverlay");
+const menuTitle = document.getElementById("menuTitle");
+const menuItems = document.getElementById("menuItems");
+const menuNote = document.getElementById("menuNote");
+const cartBar = document.getElementById("cartBar");
+
+let activeCategory = null;
+let currentView = "category";
+
+function formatPrice(price) {
+    return Number(price).toLocaleString("sr-RS") + " RSD";
+}
+
+function getCartTotal() {
+    return Object.values(cart).reduce(
+        (total, item) => total + item.price * item.quantity,
+        0
+    );
+}
+
+function getCartCount() {
+    return Object.values(cart).reduce(
+        (total, item) => total + item.quantity,
+        0
+    );
+}
+
+/* OTVARANJE KATEGORIJE */
+
+function openCategory(categoryName) {
+    const category = categories.find(
+        item => item.category === categoryName
+    );
+
+    if (!category) return;
+
+    activeCategory = category;
+    currentView = "category";
+
+    menuTitle.textContent = category.name;
+    menuItems.innerHTML = "";
+
+    if (menuNote) {
+        menuNote.textContent = category.items.length
+            ? "Izaberite količinu željenih artikala."
+            : "";
+    }
+
+    category.items.forEach(item => {
+        const itemKey = category.category + "-" + item.name;
+        const quantity = cart[itemKey]?.quantity || 0;
+
+        const row = document.createElement("div");
+        row.className = "menu-item";
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+
+        const name = document.createElement("div");
+        name.className = "item-name";
+        name.textContent = item.name;
+
+        const price = document.createElement("div");
+        price.className = "item-price";
+        price.textContent = formatPrice(item.price);
+
+        info.append(name, price);
+
+        const controls = document.createElement("div");
+        controls.className = "quantity-control";
+
+        const minus = document.createElement("button");
+        minus.type = "button";
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", "Smanji količinu");
+
+        minus.addEventListener("click", () => {
+            changeQuantity(category, item, -1);
+        });
+
+        const count = document.createElement("span");
+        count.className = "quantity-number";
+        count.textContent = quantity;
+
+        const plus = document.createElement("button");
+        plus.type = "button";
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", "Povećaj količinu");
+
+        plus.addEventListener("click", () => {
+            changeQuantity(category, item, 1);
+        });
+
+        controls.append(minus, count, plus);
+        row.append(info, controls);
+
+        menuItems.appendChild(row);
+    });
+
+    menuOverlay.classList.add("active");
+    document.body.classList.add("modal-open");
+}
+
+/* PROMENA KOLIČINE */
+
+function changeQuantity(category, item, change) {
+    const itemKey = category.category + "-" + item.name;
+
+    if (!cart[itemKey]) {
+        cart[itemKey] = {
+            name: item.name,
+            price: item.price,
+            quantity: 0
+        };
+    }
+
+    cart[itemKey].quantity += change;
+
+    if (cart[itemKey].quantity <= 0) {
+        delete cart[itemKey];
+    }
+
+    updateCartBar();
+
+    if (activeCategory) {
+        openCategory(activeCategory.category);
+    }
+}
+
+/* AŽURIRANJE KORPE */
+
+function updateCartBar() {
+    if (!cartBar) return;
+
+    const count = getCartCount();
+    const total = getCartTotal();
+
+    const countElement = document.getElementById("cartCount");
+    const totalElement = document.getElementById("cartTotal");
+
+    if (countElement) {
+        countElement.textContent =
+            count + (count === 1 ? " artikal" : " artikala");
+    }
+
+    if (totalElement) {
+        totalElement.textContent = formatPrice(total);
+    }
+
+    cartBar.classList.toggle("visible", count > 0);
+}
+
+/* ZATVARANJE PROZORA */
+
+function closeMenu() {
+    menuOverlay.classList.remove("active");
+    document.body.classList.remove("modal-open");
+
+    activeCategory = null;
+    currentView = "category";
+
+    if (menuNote) {
+        menuNote.textContent =
+            "Izaberite količinu željenih artikala.";
+    }
+}
+
+/* POVRATAK NA PRETHODNI PRIKAZ */
+
+function goBack() {
+    if (currentView === "cart") {
+        if (activeCategory) {
+            openCategory(activeCategory.category);
+        } else {
+            closeMenu();
+        }
+    } else {
+        closeMenu();
+    }
+}
+
+
+/* OTVARANJE KORPE */
+
+function openCart() {
+    currentView = "cart";
+
+    menuTitle.textContent = "Vaša korpa";
+    menuItems.innerHTML = "";
+
+    if (menuNote) {
+        menuNote.textContent = "Proverite porudžbinu pre potvrde.";
+    }
+
+    const entries = Object.values(cart);
+
+    if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-cart";
+        empty.textContent = "Vaša korpa je trenutno prazna.";
+
+        menuItems.appendChild(empty);
+
+        menuOverlay.classList.add("active");
+        document.body.classList.add("modal-open");
+        return;
+    }
+
+    const cartContent = document.createElement("div");
+    cartContent.className = "cart-content";
+
+    entries.forEach(item => {
+        const line = document.createElement("div");
+        line.className = "cart-line";
+
+        const info = document.createElement("div");
+
+        const name = document.createElement("div");
+        name.className = "cart-line-name";
+        name.textContent = item.name;
+
+        const detail = document.createElement("div");
+        detail.className = "cart-line-detail";
+        detail.textContent =
+            item.quantity + " × " + formatPrice(item.price);
+
+        info.append(name, detail);
+
+        const price = document.createElement("span");
+        price.className = "cart-line-price";
+        price.textContent =
+            formatPrice(item.price * item.quantity);
+
+        line.append(info, price);
+        cartContent.appendChild(line);
+    });
+
+    menuItems.appendChild(cartContent);
+
+    const totalLine = document.createElement("div");
+    totalLine.className = "cart-total-line";
+
+    const totalLabel = document.createElement("span");
+    totalLabel.textContent = "UKUPNO";
+
+    const totalValue = document.createElement("span");
+    totalValue.textContent = formatPrice(getCartTotal());
+
+    totalLine.append(totalLabel, totalValue);
+    menuItems.appendChild(totalLine);
+
+    /* POLJE ZA BROJ STOLA */
+
+    const fields = document.createElement("div");
+    fields.className = "order-fields";
+    fields.style.gridTemplateColumns = "1fr";
+
+    const tableInput = document.createElement("input");
+    tableInput.type = "number";
+    tableInput.id = "tableNumber";
+    tableInput.placeholder = "Unesite broj stola";
+    tableInput.min = "1";
+    tableInput.step = "1";
+    tableInput.required = true;
+
+    fields.appendChild(tableInput);
+    menuItems.appendChild(fields);
+
+    /* DUGME ZA POTVRDU */
+
+    const orderButton = document.createElement("button");
+    orderButton.type = "button";
+    orderButton.className = "order-button";
+    orderButton.textContent = "Potvrdi porudžbinu";
+    orderButton.addEventListener("click", prepareOrder);
+
+    menuItems.appendChild(orderButton);
+
+    /* DUGME ZA BRISANJE KORPE */
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Obriši porudžbinu";
+
+    deleteButton.style.width = "100%";
+    deleteButton.style.padding = "1rem";
+    deleteButton.style.marginTop = ".7rem";
+    deleteButton.style.border = "1px solid #c46b6b";
+    deleteButton.style.borderRadius = "10px";
+    deleteButton.style.background = "transparent";
+    deleteButton.style.color = "#e58b8b";
+    deleteButton.style.fontFamily = "'DM Sans', sans-serif";
+    deleteButton.style.fontWeight = "800";
+    deleteButton.style.fontSize = "1rem";
+    deleteButton.style.cursor = "pointer";
+
+    deleteButton.addEventListener("click", deleteOrder);
+
+    menuItems.appendChild(deleteButton);
+
+    menuOverlay.classList.add("active");
+    document.body.classList.add("modal-open");
+}
+
+/* BRISANJE CELE PORUDŽBINE */
+
+function deleteOrder() {
+    Object.keys(cart).forEach(key => {
+        delete cart[key];
+    });
+
+    updateCartBar();
+
+    menuTitle.textContent = "Vaša korpa";
+    menuItems.innerHTML = `
+        <div class="empty-cart">
+            Porudžbina je obrisana.
+        </div>
+    `;
+    menuNote.textContent = "";
+}
+
+
+/* POTVRDA PORUDŽBINE */
+
+function prepareOrder() {
+    const table = document
+        .getElementById("tableNumber")
+        ?.value.trim();
+
+    if (
+        !table ||
+        !Number.isInteger(Number(table)) ||
+        Number(table) < 1
+    ) {
+        alert("Molimo unesite ispravan broj stola.");
+        return;
+    }
+
+    const entries = Object.values(cart);
+
+    if (!entries.length) {
+        alert("Vaša korpa je prazna.");
+        return;
+    }
+
+    const order = {
+        table_number: Number(table),
+
+        items: entries.map(item => ({
+            name: item.name,
+            quantity: item.quantity,
+            unit_price: item.price,
+            subtotal: item.price * item.quantity
+        })),
+
+        total: getCartTotal(),
+        currency: "RSD"
+    };
+
+    console.log("Porudžbina spremna za Supabase:", order);
+
+    currentView = "confirmation";
+    menuTitle.textContent = "Porudžbina je spremna";
+    menuItems.innerHTML = "";
+
+    if (menuNote) {
+        menuNote.textContent = "";
+    }
+
+    const message = document.createElement("div");
+    message.className = "empty-cart";
+    message.style.lineHeight = "2";
+    message.style.color = "var(--gold)";
+
+    message.textContent =
+        "Porudžbina za sto " + table +
+        " iznosi " + formatPrice(order.total) +
+        ". Hvala na porudžbini!";
+
+    menuItems.appendChild(message);
+
+    const details = document.createElement("div");
+    details.className = "cart-content";
+
+    order.items.forEach(item => {
+        const line = document.createElement("div");
+        line.className = "cart-line";
+
+        const name = document.createElement("span");
+        name.className = "cart-line-name";
+        name.textContent = item.quantity + " × " + item.name;
+
+        const price = document.createElement("span");
+        price.className = "cart-line-price";
+        price.textContent = formatPrice(item.subtotal);
+
+        line.append(name, price);
+        details.appendChild(line);
+    });
+
+    menuItems.appendChild(details);
+
+    const totalLine = document.createElement("div");
+    totalLine.className = "cart-total-line";
+
+    const label = document.createElement("span");
+    label.textContent = "UKUPNO";
+
+    const total = document.createElement("span");
+    total.textContent = formatPrice(order.total);
+
+    totalLine.append(label, total);
+    menuItems.appendChild(totalLine);
+
+    const finish = document.createElement("button");
+    finish.type = "button";
+    finish.className = "order-button";
+    finish.textContent = "Završi";
+
+    finish.addEventListener("click", () => {
+        Object.keys(cart).forEach(key => delete cart[key]);
+
+        updateCartBar();
+        closeMenu();
+    });
+
+    menuItems.appendChild(finish);
+}
+
+/* POVEZIVANJE KARTICA */
+
+document.querySelectorAll(".card[data-category]").forEach(card => {
+    card.addEventListener("click", event => {
+        event.preventDefault();
+
+        const categoryName = card.dataset.category;
+        openCategory(categoryName);
+    });
+});
+
+/* DUGME NAZAD */
+
+const backButton = document.getElementById("backButton");
+
+if (backButton) {
+    backButton.addEventListener("click", goBack);
+}
+
+/* KLIK NA POZADINU ZATVARA PROZOR */
+
+menuOverlay.addEventListener("click", event => {
+    if (event.target === menuOverlay) {
+        closeMenu();
+    }
+});
+
+/* DUGME KORPE */
+
+if (cartBar) {
+    cartBar.addEventListener("click", openCart);
+}
+
+/* POČETNO STANJE */
+
+updateCartBar();
+</script>
+```
+
+</body>
+</html>
