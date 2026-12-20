@@ -551,6 +551,89 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+.partner-pin-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 99999;
+    justify-content: center;
+    align-items: center;
+}
+
+.partner-pin-overlay.active {
+    display: flex;
+}
+
+.partner-pin-box {
+    background: #1c1c1c;
+    border: 2px solid #d6ad60;
+    border-radius: 14px;
+    padding: 25px;
+    width: 85%;
+    max-width: 350px;
+    text-align: center;
+    color: white;
+}
+
+.partner-pin-box h2 {
+    color: #d6ad60;
+}
+
+.partner-pin-box input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px;
+    margin: 15px 0;
+    background: #333;
+    border: 1px solid #d6ad60;
+    border-radius: 8px;
+    color: white;
+    font-size: 18px;
+    text-align: center;
+}
+
+.partner-pin-box button {
+    padding: 11px 18px;
+    margin: 5px;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+#partnerPinError {
+    color: #ff7777;
+    font-size: 13px;
+}
+/* MANDem NOTIFIKACIJA */
+
+.partner-notification {
+    position: fixed;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-30px);
+    width: calc(100% - 40px);
+    max-width: 380px;
+    padding: 18px 22px;
+    background: #211D22;
+    border: 2px solid #E5B879;
+    border-radius: 12px;
+    color: #E5B879;
+    text-align: center;
+    font-weight: 800;
+    letter-spacing: 1px;
+    box-shadow: 0 10px 35px rgba(0,0,0,.5);
+    z-index: 100000;
+    opacity: 0;
+    visibility: hidden;
+    transition: .3s ease;
+}
+
+.partner-notification.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
 </style>
 </head>
 
@@ -627,7 +710,7 @@ footer {
 </main>
 
 <footer>
-    <p>Mandem Bar | Digitalni meni</p>
+    <p><span id="partnerTrigger">Mandem Bar</span> | Digitalni meni</p>
 </footer>
 
 <!-- PROZOR KATEGORIJA I KORPE -->
@@ -659,6 +742,7 @@ footer {
     </span>
     <span class="cart-total" id="cartTotal">0 RSD</span>
 </button>
+
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -786,6 +870,15 @@ const cartBar = document.getElementById("cartBar");
 
 let activeCategory = null;
 let currentView = "category";
+
+/* PARTNER REŽIM */
+
+let partnerMode = false;
+let partnerPin = "";
+let partnerClickCount = 0;
+let partnerClickTimer = null;
+
+/* FORMATIRANJE CENA */
 
 function formatPrice(price) {
     return Number(price).toLocaleString("sr-RS") + " RSD";
@@ -930,7 +1023,7 @@ function updateCartBar() {
     cartBar.classList.toggle("visible", count > 0);
 }
 
-/* ZATVARANJE PROZORA */
+/* ZATVARANJE MENIJA */
 
 function closeMenu() {
     menuOverlay.classList.remove("active");
@@ -945,7 +1038,7 @@ function closeMenu() {
     }
 }
 
-/* POVRATAK NA PRETHODNI PRIKAZ */
+/* POVRATAK */
 
 function goBack() {
     if (currentView === "cart") {
@@ -958,7 +1051,6 @@ function goBack() {
         closeMenu();
     }
 }
-
 
 /* OTVARANJE KORPE */
 
@@ -1029,7 +1121,7 @@ function openCart() {
     totalLine.append(totalLabel, totalValue);
     menuItems.appendChild(totalLine);
 
-    /* POLJE ZA BROJ STOLA */
+    /* BROJ STOLA */
 
     const fields = document.createElement("div");
     fields.className = "order-fields";
@@ -1046,7 +1138,7 @@ function openCart() {
     fields.appendChild(tableInput);
     menuItems.appendChild(fields);
 
-    /* DUGME ZA POTVRDU */
+    /* POTVRDA PORUDŽBINE */
 
     const orderButton = document.createElement("button");
     orderButton.type = "button";
@@ -1056,7 +1148,7 @@ function openCart() {
 
     menuItems.appendChild(orderButton);
 
-    /* DUGME ZA BRISANJE KORPE */
+    /* BRISANJE KORPE */
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
@@ -1082,7 +1174,7 @@ function openCart() {
     document.body.classList.add("modal-open");
 }
 
-/* BRISANJE CELE PORUDŽBINE */
+/* BRISANJE KORPE */
 
 function deleteOrder() {
     Object.keys(cart).forEach(key => {
@@ -1097,11 +1189,11 @@ function deleteOrder() {
             Porudžbina je obrisana.
         </div>
     `;
+
     menuNote.textContent = "";
 }
 
-
-/* POTVRDA PORUDŽBINE */
+/* SLANJE PORUDŽBINE */
 
 async function prepareOrder() {
     const table = document
@@ -1138,20 +1230,60 @@ async function prepareOrder() {
         currency: "RSD"
     };
 
-    // Slanje porudžbine u Supabase.
-    const { error } = await db
-        .from("orders")
-        .insert({
-            table_number: String(table),
-            items: order.items,
-            total: order.total
-        });
+    let error = null;
+
+    /* PARTNER PORUDŽBINA */
+
+    if (partnerMode) {
+        const { data, error: partnerError } =
+            await db.functions.invoke("create-partner-order", {
+                body: {
+                    action: "order",
+                    pin: partnerPin,
+                    table_number: table,
+                    items: order.items
+                }
+            });
+
+        error = partnerError;
+
+        if (!error && !data?.success) {
+            error = new Error(
+                data?.error || "Partner porudžbina nije poslata."
+            );
+        }
+
+    } else {
+        /* OBIČNA PORUDŽBINA */
+
+        const result = await db
+            .from("orders")
+            .insert({
+                table_number: String(table),
+                items: order.items,
+                total: order.total
+            });
+
+        error = result.error;
+    }
 
     if (error) {
         console.error("Greška pri slanju porudžbine:", error);
-        alert("Porudžbina nije poslata. Pokušajte ponovo.\n" + error.message);
+
+        alert(
+            "Porudžbina nije poslata. Pokušajte ponovo.\n" +
+            error.message
+        );
+
         return;
     }
+
+    /* PARTNER REŽIM SE GASI NAKON USPEŠNOG SLANJA */
+
+    partnerMode = false;
+    partnerPin = "";
+
+    /* PRIKAZ POTVRDE */
 
     currentView = "confirmation";
     menuTitle.textContent = "Porudžbina je spremna";
@@ -1221,6 +1353,96 @@ async function prepareOrder() {
     menuItems.appendChild(finish);
 }
 
+/* TROSTRUKI KLIK NA MANDEM BAR */
+
+const partnerTrigger = document.getElementById("partnerTrigger");
+
+if (partnerTrigger) {
+    partnerTrigger.addEventListener("click", () => {
+        partnerClickCount++;
+
+        clearTimeout(partnerClickTimer);
+
+        if (partnerClickCount >= 3) {
+            partnerClickCount = 0;
+
+            const modal = document.getElementById("partnerPinModal");
+            const input = document.getElementById("partnerPinInput");
+            const error = document.getElementById("partnerPinError");
+
+            if (modal) {
+                modal.classList.add("active");
+            }
+
+            if (input) {
+                input.value = "";
+                input.focus();
+            }
+
+            if (error) {
+                error.textContent = "";
+            }
+
+            return;
+        }
+
+        partnerClickTimer = setTimeout(() => {
+            partnerClickCount = 0;
+        }, 1500);
+    });
+}
+
+/* ZATVARANJE PIN PROZORA */
+
+function closePartnerPin() {
+    const modal = document.getElementById("partnerPinModal");
+    const input = document.getElementById("partnerPinInput");
+    const error = document.getElementById("partnerPinError");
+
+    if (modal) modal.classList.remove("active");
+    if (input) input.value = "";
+    if (error) error.textContent = "";
+}
+
+/* PROVERA PIN-A NA SERVERU */
+
+async function activatePartnerMode() {
+    const input = document.getElementById("partnerPinInput");
+    const errorMessage = document.getElementById("partnerPinError");
+
+    const pin = input?.value.trim();
+
+    if (!pin) {
+        errorMessage.textContent = "Unesi PIN.";
+        return;
+    }
+
+    errorMessage.textContent = "Provera PIN-a...";
+
+    const { data, error } = await db.functions.invoke(
+        "create-partner-order",
+        {
+            body: {
+                action: "verify",
+                pin: pin
+            }
+        }
+    );
+
+    if (error || !data?.success) {
+        errorMessage.textContent =
+            data?.error || error?.message || "PIN nije ispravan.";
+        return;
+    }
+
+    partnerPin = pin;
+    partnerMode = true;
+
+    closePartnerPin();
+
+    showPartnerNotification("PARTNER REŽIM JE AKTIVIRAN");
+}
+
 /* POVEZIVANJE KARTICA */
 
 document.querySelectorAll(".card[data-category]").forEach(card => {
@@ -1240,7 +1462,7 @@ if (backButton) {
     backButton.addEventListener("click", goBack);
 }
 
-/* KLIK NA POZADINU ZATVARA PROZOR */
+/* KLIK NA POZADINU ZATVARA MENI */
 
 menuOverlay.addEventListener("click", event => {
     if (event.target === menuOverlay) {
@@ -1257,6 +1479,43 @@ if (cartBar) {
 /* POČETNO STANJE */
 
 updateCartBar();
+
+function showPartnerNotification(message) {
+    const notification = document.getElementById("partnerNotification");
+
+    notification.textContent = message;
+    notification.classList.add("active");
+
+    setTimeout(() => {
+        notification.classList.remove("active");
+    }, 3000);
+}
+
 </script>
+
+
+<div id="partnerPinModal" class="partner-pin-overlay">
+    <div class="partner-pin-box">
+        <h2>PARTNER PRISTUP</h2>
+        <p>Unesi PIN za aktivaciju partner porudžbine.</p>
+
+        <input
+            type="password"
+            id="partnerPinInput"
+            placeholder="Unesi PIN"
+            inputmode="numeric"
+        >
+
+        <p id="partnerPinError"></p>
+
+        <button onclick="activatePartnerMode()">POTVRDI</button>
+        <button onclick="closePartnerPin()">OTKAŽI</button>
+    </div>
+</div>
+
+<div id="partnerNotification" class="partner-notification">
+    PARTNER REŽIM JE AKTIVIRAN
+</div>
+
 </body>
 </html>
