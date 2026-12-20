@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="sr">
 <head>
@@ -609,17 +608,17 @@ footer {
                 <div class="card-name">Vino</div>
             </a>
 
-            <a class="card" href="#" data-category="bonanza">
+            <a class="card" href="#" data-category="bonanza-1">
                 <img src="bonanza.webp" alt="Bonanza">
                 <div class="card-name">Bonanza</div>
             </a>
 
-            <a class="card" href="#" data-category="bonanza">
+            <a class="card" href="#" data-category="bonanza-2">
                 <img src="bonanza.webp" alt="Bonanza">
                 <div class="card-name">Bonanza</div>
             </a>
 
-            <a class="card" href="#" data-category="bonanza">
+            <a class="card" href="#" data-category="bonanza-3">
                 <img src="bonanza.webp" alt="Bonanza">
                 <div class="card-name">Bonanza</div>
             </a>
@@ -661,9 +660,12 @@ footer {
     <span class="cart-total" id="cartTotal">0 RSD</span>
 </button>
 
-```html
-```html
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
+const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 const categories = [
     {
         name: "Kafe",
@@ -1101,7 +1103,7 @@ function deleteOrder() {
 
 /* POTVRDA PORUDŽBINE */
 
-function prepareOrder() {
+async function prepareOrder() {
     const table = document
         .getElementById("tableNumber")
         ?.value.trim();
@@ -1136,7 +1138,20 @@ function prepareOrder() {
         currency: "RSD"
     };
 
-    console.log("Porudžbina spremna za Supabase:", order);
+    // Slanje porudžbine u Supabase.
+    const { error } = await db
+        .from("orders")
+        .insert({
+            table_number: String(table),
+            items: order.items,
+            total: order.total
+        });
+
+    if (error) {
+        console.error("Greška pri slanju porudžbine:", error);
+        alert("Porudžbina nije poslata. Pokušajte ponovo.\n" + error.message);
+        return;
+    }
 
     currentView = "confirmation";
     menuTitle.textContent = "Porudžbina je spremna";
@@ -1243,7 +1258,5 @@ if (cartBar) {
 
 updateCartBar();
 </script>
-```
-
 </body>
 </html>
