@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mandem Bar | Admin</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #111;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #d6ad60;
+            margin-bottom: 25px;
+        }
+
+        .panel {
+            background: #1d1d1d;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #292929;
+            color: white;
+            font-size: 16px;
+        }
+
+        button {
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px 5px 5px 0;
+        }
+
+        .main-btn {
+            background: #d6ad60;
+            color: #111;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .accept {
+            background: #d6ad60;
+            color: #111;
+        }
+
+        .prepare {
+            background: #4285d4;
+            color: white;
+        }
+
+        .finish {
+            background: #279b59;
+            color: white;
+        }
+
+        .cancel {
+            background: #a83232;
+            color: white;
+        }
+
+        .delete {
+            background: #651f1f;
+            color: white;
+            border: 1px solid #d14b4b;
+        }
+
+        .order {
+            background: #242424;
+            border: 1px solid #444;
+            border-left: 5px solid #d6ad60;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .order h3 {
+            color: #d6ad60;
+            margin-bottom: 10px;
+        }
+
+        .order p {
+            margin: 7px 0;
+            color: #ddd;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 6px;
+            background: #444;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #message {
+            margin-top: 12px;
+            color: #e5bd75;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .logout {
+            background: #444;
+            color: white;
+        }
+
+        .empty {
+            color: #aaa;
+            padding: 20px 0;
+        }
+        /* POZADINA POPUP PROZORA */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        /* POPUP PROZOR */
+        .modal-box {
+            background: #1d1d1d;
+            border: 1px solid #d6ad60;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+
+        .modal-box h2 {
+            color: #d6ad60;
+            margin-bottom: 15px;
+        }
+
+        .modal-box p {
+            color: #ccc;
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            margin: 0;
+        }
+
+        .modal-cancel {
+            background: #444;
+            color: white;
+        }
+
+        .modal-confirm {
+            background: #a83232;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>MANDEM BAR — ADMIN PANEL</h1>
+
+    <section id="loginPanel" class="panel">
+        <h2>Prijava osoblja</h2>
+
+        <input
+            type="email"
+            id="email"
+            placeholder="Email adresa"
+            autocomplete="username"
+        >
+
+        <input
+            type="password"
+            id="password"
+            placeholder="Lozinka"
+            autocomplete="current-password"
+        >
+
+        <button class="main-btn" onclick="login()">PRIJAVI SE</button>
+
+        <p id="message"></p>
+    </section>
+
+    <section id="dashboard" class="hidden">
+
+        <div class="topbar">
+            <h2>Porudžbine</h2>
+            <button class="logout" onclick="logout()">ODJAVI SE</button>
+        </div>
+
+        <div id="orders">
+            <p class="empty">Učitavanje porudžbina...</p>
+        </div>
+
+    </section>
+
+</div>
+
+<div id="deleteModal" class="modal-overlay">
+    <div class="modal-box">
+        <h2>MANDEM BAR</h2>
+
+        <p>
+            Da li si siguran da želiš da obrišeš ovu porudžbinu?
+            Ova radnja se ne može poništiti.
+        </p>
+
+        <div class="modal-buttons">
+            <button class="modal-cancel" onclick="closeDeleteModal()">
+                ODUSTANI
+            </button>
+
+            <button class="modal-confirm" onclick="confirmDelete()">
+                DA, OBRIŠI
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
+
+    const db = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    const loginPanel = document.getElementById("loginPanel");
+    const dashboard = document.getElementById("dashboard");
+    const message = document.getElementById("message");
+    const ordersContainer = document.getElementById("orders");
+
+    let realtimeSubscription = null;
+
+    async function login() {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+
+        message.textContent = "Prijavljivanje...";
+
+        const { error } = await db.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) {
+            message.textContent = "Greška: " + error.message;
+            return;
+        }
+
+        await checkSession();
+    }
+
+    async function logout() {
+        if (realtimeSubscription) {
+            await db.removeChannel(realtimeSubscription);
+            realtimeSubscription = null;
+        }
+
+        await db.auth.signOut();
+        dashboard.classList.add("hidden");
+        loginPanel.classList.remove("hidden");
+        ordersContainer.innerHTML = "";
+    }
+
+    async function checkSession() {
+        const { data: { session } } = await db.auth.getSession();
+
+        if (!session) {
+            loginPanel.classList.remove("hidden");
+            dashboard.classList.add("hidden");
+            return;
+        }
+
+        const { data: admin, error } = await db
+            .from("admin_users")
+            .select("user_id")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
+
+        if (error || !admin) {
+            await db.auth.signOut();
+            message.textContent = "Ovaj nalog nema administratorski pristup.";
+            return;
+        }
+
+        loginPanel.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+
+        await loadOrders();
+        subscribeToOrders();
+    }
+
+    async function loadOrders() {
+        ordersContainer.innerHTML =
+            '<p class="empty">Učitavanje porudžbina...</p>';
+
+        const { data, error } = await db
+            .from("orders")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            ordersContainer.innerHTML =
+                '<p>Greška pri učitavanju: ' + escapeHtml(error.message) + '</p>';
+            return;
+        }
+
+        renderOrders(data || []);
+    }
+
+    function renderOrders(orders) {
+        if (!orders.length) {
+            ordersContainer.innerHTML =
+                '<p class="empty">Trenutno nema porudžbina.</p>';
+            return;
+        }
+
+        ordersContainer.innerHTML = orders.map(order => {
+            const items = Array.isArray(order.items) ? order.items : [];
+
+            const itemsHtml = items.map(item => `
+                <p>
+                    ${escapeHtml(item.name || item.title || "Artikal")}
+                    × ${Number(item.quantity) || 0}
+                </p>
+            `).join("");
+
+            const date = new Date(order.created_at).toLocaleString("sr-RS");
+
+            return `
+                <div class="order">
+                    <h3>Sto: ${escapeHtml(order.table_number)}</h3>
+
+                    <p>Vreme: ${escapeHtml(date)}</p>
+
+                    <div class="status">
+                        Status: ${escapeHtml(order.status)}
+                    </div>
+
+                    <div>
+                        ${itemsHtml}
+                    </div>
+
+                    <p>
+                        <strong>Ukupno: ${Number(order.total).toFixed(2)} RSD</strong>
+                    </p>
+
+                    <button class="accept"
+                        onclick="updateStatus('${order.id}', 'prihvaceno')">
+                        PRIHVATI
+                    </button>
+
+                    <button class="prepare"
+                        onclick="updateStatus('${order.id}', 'u_pripremi')">
+                        U PRIPREMI
+                    </button>
+
+                    <button class="finish"
+                        onclick="updateStatus('${order.id}', 'zavrseno')">
+                        ZAVRŠENO
+                    </button>
+
+                    <button class="cancel"
+                        onclick="updateStatus('${order.id}', 'otkazano')">
+                        OTKAZANO
+                    </button>
+
+                    <button class="delete"
+                        onclick="deleteOrder('${order.id}')">
+                        OBRIŠI PORUDŽBINU
+                    </button>
+                </div>
+            `;
+        }).join("");
+    }
+
+    async function updateStatus(id, status) {
+        const { error } = await db
+            .from("orders")
+            .update({ status })
+            .eq("id", id);
+
+        if (error) {
+            alert("Greška: " + error.message);
+            return;
+        }
+
+        await loadOrders();
+    }
+
+let orderToDelete = null;
+
+function deleteOrder(id) {
+    orderToDelete = id;
+
+    document.getElementById("deleteModal")
+        .classList.add("active");
+}
+
+function closeDeleteModal() {
+    orderToDelete = null;
+
+    document.getElementById("deleteModal")
+        .classList.remove("active");
+}
+
+async function confirmDelete() {
+    if (!orderToDelete) return;
+
+    const id = orderToDelete;
+
+    const deleteButton = document.querySelector(".modal-confirm");
+    deleteButton.disabled = true;
+    deleteButton.textContent = "BRISANJE...";
+
+    const { error } = await db
+        .from("orders")
+        .delete()
+        .eq("id", id);
+
+    deleteButton.disabled = false;
+    deleteButton.textContent = "DA, OBRIŠI";
+
+    if (error) {
+        alert("Greška pri brisanju: " + error.message);
+        return;
+    }
+
+    closeDeleteModal();
+    await loadOrders();
+}
+
+    function subscribeToOrders() {
+        if (realtimeSubscription) {
+            db.removeChannel(realtimeSubscription);
+        }
+
+        realtimeSubscription = db
+            .channel("admin-orders")
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "orders"
+                },
+                () => loadOrders()
+            )
+            .subscribe();
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    db.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT") {
+            loginPanel.classList.remove("hidden");
+            dashboard.classList.add("hidden");
+        }
+    });
+
+    checkSession();
+</script>
+
+</body>
+</html>
