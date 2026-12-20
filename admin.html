@@ -105,6 +105,30 @@
             margin-bottom: 10px;
         }
 
+        /* PARTNER PORUDŽBINA */
+        .partner-order {
+            background: linear-gradient(135deg, #302719, #242019);
+            border: 2px solid #d6ad60;
+            border-left: 7px solid #e5bd75;
+            box-shadow: 0 0 18px rgba(214, 173, 96, 0.18);
+        }
+
+        .partner-order h3 {
+            color: #e5bd75;
+        }
+
+        .partner-badge {
+            display: inline-block;
+            background: #d6ad60;
+            color: #17120a;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            padding: 7px 13px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
         .order p {
             margin: 7px 0;
             color: #ddd;
@@ -384,8 +408,11 @@
             const date = new Date(order.created_at).toLocaleString("sr-RS");
 
             return `
-                <div class="order">
-                    <h3>Sto: ${escapeHtml(order.table_number)}</h3>
+            <div class="order ${order.is_partner ? "partner-order" : ""}">
+
+                ${order.is_partner ? '<div class="partner-badge">★ PARTNER ★</div>' : ""}
+
+                <h3>Sto: ${escapeHtml(order.table_number)}</h3>
 
                     <p>Vreme: ${escapeHtml(date)}</p>
 
