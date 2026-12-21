@@ -1503,13 +1503,20 @@ function closeMenu() {
 /* POVRATAK */
 
 function goBack() {
+
+    // Ako je korisnik na ekranu potvrde porudžbine
+    if (currentView === "confirmation") {
+
+        Object.keys(cart).forEach(key => delete cart[key]);
+
+        updateCartBar();
+        closeMenu();
+
+        return;
+    }
+
+    // Ako je korisnik u korpi
     if (currentView === "cart") {
-        // Prazni korpu kada se klikne NAZAD
-        cart = [];
-
-        // Osvežava prikaz korpe ako postoji funkcija za to
-        renderCart();
-
         if (activeCategory) {
             openCategory(activeCategory.category);
         } else {
