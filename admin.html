@@ -396,6 +396,394 @@
             color: white;
         }
 
+        /* ==========================
+           MAPA STOLOVA
+        ========================== */
+
+        .map-panel {
+            background: #1d1d1d;
+            border: 1px solid #444;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .floor-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .floor-tab {
+            position: relative;
+            min-height: 54px;
+            background: #292929;
+            color: #ddd;
+            border: 1px solid #555;
+            margin: 0;
+            padding: 12px 8px;
+        }
+
+        .floor-tab.active-floor {
+            background: #d6ad60;
+            color: #111;
+            border-color: #d6ad60;
+        }
+
+        /* CRVENI KRUŽIĆ ZA NOVE PORUDŽBINE */
+
+        .notification-dot {
+            display: none;
+            position: absolute;
+            top: 7px;
+            right: 8px;
+            width: 11px;
+            height: 11px;
+            background: #ff3030;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255, 48, 48, 0.9);
+            animation: notificationPulse 1.2s infinite;
+        }
+
+        .notification-dot.visible {
+            display: block;
+        }
+
+        @keyframes notificationPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 7px rgba(255, 48, 48, 0.7);
+            }
+
+            50% {
+                transform: scale(1.25);
+                box-shadow: 0 0 15px rgba(255, 48, 48, 1);
+            }
+        }
+
+        .floor-title {
+            color: #d6ad60;
+            margin-bottom: 18px;
+            font-size: 19px;
+        }
+
+        .map-scroll {
+            overflow-x: auto;
+            padding: 10px 3px 20px;
+        }
+
+        .table-map {
+            min-width: 620px;
+            min-height: 650px;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(9, 65px);
+            gap: 13px;
+            padding: 18px;
+            background: linear-gradient(135deg, #292720, #1c1c1c);
+            border: 2px solid #6e6046;
+            border-radius: 18px;
+            position: relative;
+        }
+
+        .map-table {
+            position: relative;
+            background: #38352d;
+            color: #f4d99f;
+            border: 2px solid #b18b4e;
+            border-radius: 12px;
+            min-width: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 5px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,.3);
+            transition: .2s;
+        }
+
+        .map-table:hover {
+            background: #d6ad60;
+            color: #111;
+            transform: scale(1.06);
+        }
+
+        .map-table.irregular:nth-child(3n) {
+            border-radius: 50%;
+        }
+
+        .map-table.irregular:nth-child(4n) {
+            border-radius: 5px 18px 5px 18px;
+        }
+
+        /* STO SA AKTIVNOM PORUDŽBINOM */
+
+        .map-table.occupied {
+            background: #704d20;
+            color: #ffe0a0;
+            border: 2px solid #e5ad45;
+            box-shadow: 0 0 14px rgba(229, 173, 69, 0.5);
+        }
+
+        /* PARTNERSKI STO */
+
+        .map-table.partner-table {
+            background: #66501e;
+            color: #ffe7a8;
+            border: 2px solid #e5bd75;
+            box-shadow: 0 0 16px rgba(229, 189, 117, 0.65);
+        }
+
+        /* STO SA ZAHTEVOM ZA RAČUN/KONOBARA */
+
+        .map-table.request-table {
+            background: #183b69;
+            color: #d4e8ff;
+            border: 2px solid #3988ed;
+            box-shadow: 0 0 16px rgba(57, 136, 237, 0.65);
+        }
+
+        /* ORIJENTIRI NA MAPAMA UNUTRAŠNJIH SPRATOVA */
+
+        .map-landmark {
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #eee;
+            background: #343434;
+            border: 2px dashed #777;
+            pointer-events: none;
+        }
+
+        .map-landmark.bar {
+            background: #49351d;
+            border: 2px solid #d6ad60;
+            color: #f4d99f;
+        }
+
+        .map-landmark.wc {
+            background: #26384a;
+            border: 2px solid #6b9bc4;
+            color: #d7ebff;
+        }
+
+        .map-landmark.stairs {
+            background: #393939;
+            border: 2px solid #999;
+            color: #fff;
+        }
+
+        .map-landmark.entrance {
+            background: #24442e;
+            border: 2px solid #72a879;
+            color: #d8f5dc;
+        }
+
+        .map-landmark.windows {
+            background: #263c43;
+            border: 2px solid #6eabb8;
+            color: #d8f5ff;
+        }
+
+        .map-landmark.doors {
+            background: #463329;
+            border: 2px solid #b98a69;
+            color: #ffe4d2;
+        }
+
+        /* BAŠTA */
+
+        .garden-map {
+            min-width: 0;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(55px, 1fr));
+            gap: 12px;
+            padding: 22px;
+            background: linear-gradient(135deg, #263c2c, #17251b);
+            border: 2px solid #56734c;
+            border-radius: 18px;
+        }
+
+        .garden-map .map-table {
+            aspect-ratio: 1;
+            height: auto;
+            border-radius: 10px;
+            font-size: 17px;
+            background: #354d36;
+            border-color: #91ad78;
+            color: #e4f2d5;
+        }
+
+        .garden-map .map-table:hover {
+            background: #d6ad60;
+            color: #111;
+        }
+
+        .garden-map .map-table.occupied {
+            background: #704d20;
+            border-color: #e5ad45;
+        }
+
+        .garden-map .map-table.partner-table {
+            background: #66501e;
+            border-color: #e5bd75;
+        }
+
+        .garden-map .map-table.request-table {
+            background: #183b69;
+            border-color: #3988ed;
+        }
+
+        /* ORIJENTIRI U BAŠTI */
+
+        .garden-landmark {
+            min-height: 65px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #e4f2d5;
+            background: #24442e;
+            border: 2px dashed #91ad78;
+            pointer-events: none;
+        }
+
+        .garden-landmark.greenery {
+            background: #1e3826;
+            border-color: #56734c;
+            color: #b8d6a8;
+        }
+
+        .garden-landmark.garden-entry {
+            background: #24442e;
+            border-color: #91ad78;
+        }
+
+        /* LEGENDA */
+
+        .map-legend {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+            color: #bbb;
+            font-size: 12px;
+        }
+
+        .map-legend span {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .legend-dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .legend-normal {
+            background: #38352d;
+            border: 1px solid #b18b4e;
+        }
+
+        .legend-occupied {
+            background: #704d20;
+            border: 1px solid #e5ad45;
+        }
+
+        .legend-partner {
+            background: #66501e;
+            border: 1px solid #e5bd75;
+        }
+
+        .legend-request {
+            background: #183b69;
+            border: 1px solid #3988ed;
+        }
+
+        /* MODAL ZA STO */
+
+        .table-info-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .table-info-box {
+            width: 100%;
+            max-width: 460px;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 25px;
+            background: #202020;
+            border: 1px solid #d6ad60;
+            border-radius: 15px;
+        }
+
+        .table-info-box h2 {
+            color: #d6ad60;
+            margin-bottom: 8px;
+        }
+
+        .table-info-box h3 {
+            color: #d6ad60;
+            margin: 15px 0 8px;
+        }
+
+        .table-info-box p {
+            color: #ddd;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .table-order {
+            background: #292929;
+            border: 1px solid #444;
+            border-left: 4px solid #d6ad60;
+            border-radius: 9px;
+            padding: 13px;
+            margin: 12px 0;
+        }
+
+        .table-order.partner-table-order {
+            border-left-color: #e5bd75;
+        }
+
+        .table-order.request-table-order {
+            border-left-color: #3988ed;
+        }
+
+        .table-close {
+            background: #d6ad60;
+            color: #111;
+            width: 100%;
+            margin: 15px 0 0;
+        }
+
         @media (max-width: 700px) {
             .admin-layout {
                 flex-direction: column;
@@ -451,6 +839,35 @@
                 font-size: 10px;
                 padding: 10px 8px;
             }
+
+            .floor-tabs {
+                gap: 5px;
+            }
+
+            .floor-tab {
+                font-size: 10px;
+                padding: 10px 4px;
+                min-height: 52px;
+            }
+
+            .map-panel {
+                padding: 12px;
+            }
+
+            .garden-map {
+                gap: 8px;
+                padding: 12px;
+            }
+
+            .map-landmark {
+                font-size: 10px;
+                padding: 5px;
+            }
+
+            .garden-landmark {
+                font-size: 10px;
+                padding: 7px;
+            }
         }
 
         /* PDF / ŠTAMPA */
@@ -473,7 +890,9 @@
             .order-buttons,
             .payment-buttons,
             .completed-delete,
-            .delete-modal {
+            .delete-modal,
+            .table-info-modal,
+            .map-panel {
                 display: none !important;
             }
 
@@ -535,6 +954,7 @@
     <h1>MANDEM BAR — ADMIN PANEL</h1>
 
     <section id="loginPanel" class="panel">
+
         <h2>Prijava osoblja</h2>
 
         <input
@@ -554,13 +974,17 @@
         <button class="main-btn" onclick="login()">PRIJAVI SE</button>
 
         <p id="message"></p>
+
     </section>
 
     <section id="dashboard" class="hidden">
 
         <div class="topbar">
+
             <h2>Porudžbine</h2>
+
             <button class="logout" onclick="logout()">ODJAVI SE</button>
+
         </div>
 
         <div class="admin-layout">
@@ -578,6 +1002,12 @@
                     id="completedPageButton"
                     onclick="showPage('completed')">
                     ZAVRŠENE PORUDŽBINE
+                </button>
+
+                <button
+                    id="mapPageButton"
+                    onclick="showPage('map')">
+                    MAPA
                 </button>
 
             </aside>
@@ -630,11 +1060,110 @@
                     <p class="empty">Učitavanje porudžbina...</p>
                 </div>
 
+                <!-- MAPA STOLOVA -->
+
+                <div id="mapPanel" class="map-panel hidden">
+
+                    <div class="floor-tabs">
+
+                        <button
+                            id="groundTab"
+                            class="floor-tab active-floor"
+                            onclick="showFloor('ground')">
+
+                            PRIZEMLJE
+
+                            <span id="groundDot" class="notification-dot"></span>
+
+                        </button>
+
+                        <button
+                            id="gardenTab"
+                            class="floor-tab"
+                            onclick="showFloor('garden')">
+
+                            BAŠTA
+
+                            <span id="gardenDot" class="notification-dot"></span>
+
+                        </button>
+
+                        <button
+                            id="firstTab"
+                            class="floor-tab"
+                            onclick="showFloor('first')">
+
+                            PRVI SPRAT
+
+                            <span id="firstDot" class="notification-dot"></span>
+
+                        </button>
+
+                    </div>
+
+                    <h3 id="floorTitle" class="floor-title">
+                        PRIZEMLJE — 20 STOLOVA
+                    </h3>
+
+                    <div class="map-scroll">
+
+                        <div id="tableMap" class="table-map"></div>
+
+                    </div>
+
+                    <div class="map-legend">
+
+                        <span>
+                            <i class="legend-dot legend-normal"></i>
+                            Slobodan sto
+                        </span>
+
+                        <span>
+                            <i class="legend-dot legend-occupied"></i>
+                            Aktivna porudžbina
+                        </span>
+
+                        <span>
+                            <i class="legend-dot legend-partner"></i>
+                            Partner
+                        </span>
+
+                        <span>
+                            <i class="legend-dot legend-request"></i>
+                            Račun / konobar
+                        </span>
+
+                    </div>
+
+                </div>
+
             </main>
 
         </div>
 
     </section>
+
+</div>
+
+<!-- MODAL ZA INFORMACIJE O STOLU -->
+
+<div id="tableInfoModal" class="table-info-modal hidden">
+
+    <div class="table-info-box">
+
+        <h2 id="tableInfoTitle">STO 1</h2>
+
+        <p id="tableInfoFloor">Prizemlje</p>
+
+        <div id="tableInfoOrders"></div>
+
+        <button
+            class="table-close"
+            onclick="closeTableInfo()">
+            ZATVORI
+        </button>
+
+    </div>
 
 </div>
 
@@ -705,6 +1234,7 @@
 </div>
 
 <script>
+
     const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
 
     const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
@@ -722,9 +1252,150 @@
     let realtimeSubscription = null;
     let allOrders = [];
     let currentPage = "active";
+    let activeFloor = "ground";
     let orderToDelete = null;
-
     let deletingAllOrders = false;
+
+    let currentAdminUserId = null;
+    let notificationsInitialized = false;
+    let seenOrderIds = new Set();
+
+    // ČUVANJE PREGLEDANIH PORUDŽBINA
+
+    function getNotificationStorageKey() {
+        return "mandem_seen_orders_" + currentAdminUserId;
+    }
+
+    function saveSeenOrders() {
+        if (!currentAdminUserId) return;
+
+        try {
+            localStorage.setItem(
+                getNotificationStorageKey(),
+                JSON.stringify([...seenOrderIds])
+            );
+        } catch (error) {
+            console.warn("Nije moguće sačuvati obaveštenja.", error);
+        }
+    }
+
+    // Vraća true ako već postoji sačuvano stanje obaveštenja.
+
+    function loadSeenOrders() {
+        if (!currentAdminUserId) return false;
+
+        try {
+            const saved = localStorage.getItem(
+                getNotificationStorageKey()
+            );
+
+            if (saved === null) {
+                seenOrderIds = new Set();
+                return false;
+            }
+
+            seenOrderIds = new Set(JSON.parse(saved));
+            return true;
+
+        } catch (error) {
+            seenOrderIds = new Set();
+            return false;
+        }
+    }
+
+    // ODREĐIVANJE SPRATA PREMA BROJU STOLA
+
+    function getFloorForTable(tableNumber) {
+        const number = Number(tableNumber);
+
+        if (number >= 1 && number <= 20) {
+            return "ground";
+        }
+
+        if (number >= 21 && number <= 35) {
+            return "garden";
+        }
+
+        if (number >= 36 && number <= 55) {
+            return "first";
+        }
+
+        return null;
+    }
+
+    function getFloorName(floor) {
+        const names = {
+            ground: "Prizemlje",
+            garden: "Bašta",
+            first: "Prvi sprat"
+        };
+
+        return names[floor] || "";
+    }
+
+    // PRIPREMA OBAVEŠTENJA
+
+    function initializeNotifications(orders) {
+        if (!notificationsInitialized) {
+
+            const hasSavedNotifications = loadSeenOrders();
+
+            // Samo pri prvom korišćenju, postojeće porudžbine
+            // postaju početno pregledane.
+            // Ako već postoji sačuvano stanje, čuvamo ga.
+
+            if (!hasSavedNotifications) {
+                orders.forEach(order => {
+                    seenOrderIds.add(String(order.id));
+                });
+
+                saveSeenOrders();
+            }
+
+            notificationsInitialized = true;
+            return;
+        }
+
+        // Ne dodajemo nove porudžbine u pregledane.
+        // Tako nove porudžbine ostaju nepročitane i posle osvežavanja.
+    }
+
+    function markFloorAsRead(floor) {
+        allOrders.forEach(order => {
+            if (
+                getFloorForTable(order.table_number) === floor &&
+                order.status !== "zavrseno"
+            ) {
+                seenOrderIds.add(String(order.id));
+            }
+        });
+
+        saveSeenOrders();
+        renderFloorNotifications();
+    }
+
+    function renderFloorNotifications() {
+        const unreadOrders = allOrders.filter(order =>
+            order.status !== "zavrseno" &&
+            !seenOrderIds.has(String(order.id)) &&
+            getFloorForTable(order.table_number)
+        );
+
+        const unreadFloors = new Set(
+            unreadOrders.map(order =>
+                getFloorForTable(order.table_number)
+            )
+        );
+
+        document.getElementById("groundDot")
+            .classList.toggle("visible", unreadFloors.has("ground"));
+
+        document.getElementById("gardenDot")
+            .classList.toggle("visible", unreadFloors.has("garden"));
+
+        document.getElementById("firstDot")
+            .classList.toggle("visible", unreadFloors.has("first"));
+    }
 
     // PRIJAVA
 
@@ -762,6 +1433,9 @@
 
         ordersContainer.innerHTML = "";
         allOrders = [];
+        seenOrderIds = new Set();
+        currentAdminUserId = null;
+        notificationsInitialized = false;
     }
 
     // PROVERA ADMIN NALOGA
@@ -785,10 +1459,14 @@
 
         if (error || !admin) {
             await db.auth.signOut();
+
             message.textContent =
                 "Ovaj nalog nema administratorski pristup.";
+
             return;
         }
+
+        currentAdminUserId = session.user.id;
 
         loginPanel.classList.add("hidden");
         dashboard.classList.remove("hidden");
@@ -806,17 +1484,26 @@
             .order("created_at", { ascending: false });
 
         if (error) {
-            ordersContainer.innerHTML =
-                '<p class="empty">Greška pri učitavanju: ' +
-                escapeHtml(error.message) +
-                '</p>';
+            if (currentPage !== "map") {
+                ordersContainer.innerHTML =
+                    '<p class="empty">Greška pri učitavanju: ' +
+                    escapeHtml(error.message) +
+                    '</p>';
+            }
+
             return;
         }
 
-        renderOrders(data || []);
+        const orders = data || [];
+
+        initializeNotifications(orders);
+
+        renderOrders(orders);
+        renderFloorNotifications();
+        renderFloorMap();
     }
 
-    // PROMENA STRANICE
+    // PROMENA GLAVNE STRANICE
 
     function showPage(page) {
         currentPage = page;
@@ -827,20 +1514,41 @@
         document.getElementById("completedPageButton")
             .classList.toggle("active-page", page === "completed");
 
+        document.getElementById("mapPageButton")
+            .classList.toggle("active-page", page === "map");
+
         const title = document.getElementById("pageTitle");
         const pdfButton = document.getElementById("pdfButton");
         const deleteAllButton = document.getElementById("deleteAllButton");
+        const mapPanel = document.getElementById("mapPanel");
 
         if (page === "active") {
             title.textContent = "Aktivne porudžbine";
+
             pdfButton.classList.add("hidden");
             deleteAllButton.classList.add("hidden");
+            mapPanel.classList.add("hidden");
+            ordersContainer.classList.remove("hidden");
         }
 
         if (page === "completed") {
             title.textContent = "Završene porudžbine";
+
             pdfButton.classList.remove("hidden");
             deleteAllButton.classList.remove("hidden");
+            mapPanel.classList.add("hidden");
+            ordersContainer.classList.remove("hidden");
+        }
+
+        if (page === "map") {
+            title.textContent = "Mapa stolova";
+
+            pdfButton.classList.add("hidden");
+            deleteAllButton.classList.add("hidden");
+            ordersContainer.classList.add("hidden");
+            mapPanel.classList.remove("hidden");
+
+            showFloor("ground");
         }
 
         renderOrders(allOrders);
@@ -850,6 +1558,10 @@
 
     function renderOrders(orders) {
         allOrders = orders;
+
+        if (currentPage === "map") {
+            return;
+        }
 
         let filteredOrders = [];
 
@@ -879,7 +1591,7 @@
 
             let actionHtml = "";
 
-            // POSEBAN PRIKAZ ZAHTEVA ZA RAČUN I KONOBARA
+            // ZAHTEVI ZA RAČUN I KONOBARA
 
             if (order.request_type === "racun" ||
                 order.request_type === "konobar") {
@@ -1023,8 +1735,6 @@
 
                 }
 
-                // PLAĆANJE I POJEDINAČNO BRISANJE U ISTOM REDU
-
                 actionHtml = `
                     <div class="payment-row">
 
@@ -1070,6 +1780,364 @@
             `;
 
         }).join("");
+    }
+
+    // ==========================
+    // MAPA — RASPORED STOLOVA
+    // ==========================
+
+    const floorTables = {
+
+        ground: [
+            [1, 1, 1],
+            [2, 3, 1],
+            [3, 5, 1],
+            [4, 7, 2],
+            [5, 2, 3],
+            [6, 4, 3],
+            [7, 6, 3],
+            [8, 8, 4],
+            [9, 1, 5],
+            [10, 3, 5],
+            [11, 5, 5],
+            [12, 7, 5],
+            [13, 2, 7],
+            [14, 4, 7],
+            [15, 6, 7],
+            [16, 8, 7],
+            [17, 1, 3],
+            [18, 5, 2],
+            [19, 7, 3],
+            [20, 4, 6]
+        ],
+
+        garden: Array.from(
+            { length: 15 },
+            (_, i) => i + 21
+        ),
+
+        first: [
+            [36, 2, 1],
+            [37, 4, 1],
+            [38, 6, 1],
+            [39, 8, 1],
+            [40, 1, 3],
+            [41, 3, 3],
+            [42, 5, 3],
+            [43, 7, 3],
+            [44, 2, 5],
+            [45, 4, 5],
+            [46, 6, 5],
+            [47, 8, 5],
+            [48, 1, 7],
+            [49, 3, 7],
+            [50, 5, 7],
+            [51, 7, 7],
+            [52, 2, 2],
+            [53, 6, 2],
+            [54, 4, 4],
+            [55, 8, 6]
+        ]
+
+    };
+
+    // DODAVANJE ORIJENTIRA NA MAPU
+
+    function addMapLandmark(map, text, type, column, row, columnSpan = 1) {
+        const landmark = document.createElement("div");
+
+        landmark.className = "map-landmark " + type;
+        landmark.textContent = text;
+        landmark.style.gridColumn = column + " / span " + columnSpan;
+        landmark.style.gridRow = row;
+
+        map.appendChild(landmark);
+    }
+
+    // ORIJENTIRI PRIZEMLJA
+
+    function renderGroundLandmarks(map) {
+        addMapLandmark(map, "ŠANK", "bar", 1, 8, 4);
+        addMapLandmark(map, "WC", "wc", 6, 8, 2);
+        addMapLandmark(map, "STEPENICE ↑", "stairs", 1, 9, 2);
+        addMapLandmark(map, "GLAVNI ULAZ", "entrance", 4, 9, 2);
+        addMapLandmark(map, "PROZORI", "windows", 7, 9, 2);
+    }
+
+    // ORIJENTIRI PRVOG SPRATA
+
+    function renderFirstFloorLandmarks(map) {
+        addMapLandmark(map, "WC", "wc", 1, 8, 2);
+        addMapLandmark(map, "STEPENICE ↓", "stairs", 7, 8, 2);
+        addMapLandmark(map, "VRATA", "doors", 3, 9, 2);
+        addMapLandmark(map, "PROZORI", "windows", 6, 9, 3);
+    }
+
+    // ORIJENTIRI BAŠTE
+
+    function renderGardenLandmarks(map) {
+        const entrance = document.createElement("div");
+
+        entrance.className = "garden-landmark garden-entry";
+        entrance.textContent = "ULAZ IZ KAFIĆA";
+        entrance.style.gridColumn = "1 / span 5";
+
+        map.appendChild(entrance);
+
+        const greenery = document.createElement("div");
+
+        greenery.className = "garden-landmark greenery";
+        greenery.textContent = "ZELENILO / BAŠTA";
+        greenery.style.gridColumn = "1 / span 5";
+
+        map.appendChild(greenery);
+    }
+
+    // PROMENA SPRATA
+
+    function showFloor(floor) {
+        activeFloor = floor;
+
+        document.getElementById("groundTab")
+            .classList.toggle("active-floor", floor === "ground");
+
+        document.getElementById("gardenTab")
+            .classList.toggle("active-floor", floor === "garden");
+
+        document.getElementById("firstTab")
+            .classList.toggle("active-floor", floor === "first");
+
+        const titles = {
+            ground: "PRIZEMLJE — 20 STOLOVA",
+            garden: "BAŠTA — 15 STOLOVA",
+            first: "PRVI SPRAT — 20 STOLOVA"
+        };
+
+        document.getElementById("floorTitle").textContent =
+            titles[floor];
+
+        // Čim otvorimo sprat, njegove aktivne porudžbine
+        // se smatraju pregledanim.
+
+        markFloorAsRead(floor);
+
+        renderFloorMap();
+    }
+
+    // PRIKAZ MAPE
+
+    function renderFloorMap() {
+        const map = document.getElementById("tableMap");
+
+        if (!map) return;
+
+        map.innerHTML = "";
+
+        if (activeFloor === "garden") {
+
+            map.className = "garden-map";
+
+            floorTables.garden.forEach(number => {
+
+                const button = createTableButton(number);
+
+                map.appendChild(button);
+
+            });
+
+            renderGardenLandmarks(map);
+
+            return;
+        }
+
+        map.className = "table-map";
+
+        // Prvo ubacujemo orijentire, a zatim stolove.
+        // Orijentiri su u redovima 8 i 9, ispod rasporeda stolova.
+
+        if (activeFloor === "ground") {
+            renderGroundLandmarks(map);
+        }
+
+        if (activeFloor === "first") {
+            renderFirstFloorLandmarks(map);
+        }
+
+        const tables = floorTables[activeFloor];
+
+        tables.forEach(([number, column, row]) => {
+
+            const button = createTableButton(number);
+
+            button.classList.add("irregular");
+
+            button.style.gridColumn = column;
+            button.style.gridRow = row;
+
+            map.appendChild(button);
+
+        });
+    }
+
+    // KREIRANJE DUGMETA ZA STO
+
+    function createTableButton(number) {
+        const button = document.createElement("button");
+
+        button.className = "map-table";
+        button.textContent = number;
+        button.title = "Sto " + number;
+
+        const tableOrders = getTableOrders(number);
+
+        const activeOrders = tableOrders.filter(order =>
+            order.status !== "zavrseno"
+        );
+
+        if (activeOrders.length > 0) {
+
+            const hasRequest = activeOrders.some(order =>
+                order.request_type === "racun" ||
+                order.request_type === "konobar"
+            );
+
+            const hasPartner = activeOrders.some(order =>
+                order.is_partner
+            );
+
+            if (hasRequest) {
+                button.classList.add("request-table");
+            } else if (hasPartner) {
+                button.classList.add("partner-table");
+            } else {
+                button.classList.add("occupied");
+            }
+        }
+
+        button.onclick = () => openTableInfo(number);
+
+        return button;
+    }
+
+    // PRONALAŽENJE PORUDŽBINA ZA STO
+
+    function getTableOrders(number) {
+        return allOrders.filter(order =>
+            String(order.table_number) === String(number)
+        );
+    }
+
+    // OTVARANJE INFORMACIJA O STOLU
+
+    function openTableInfo(number) {
+        const floor = getFloorForTable(number);
+        const tableOrders = getTableOrders(number);
+
+        document.getElementById("tableInfoTitle").textContent =
+            "STO " + number;
+
+        document.getElementById("tableInfoFloor").textContent =
+            getFloorName(floor);
+
+        const content = document.getElementById("tableInfoOrders");
+
+        const activeOrders = tableOrders.filter(order =>
+            order.status !== "zavrseno"
+        );
+
+        if (activeOrders.length === 0) {
+
+            content.innerHTML = `
+                <p>Nema aktivnih porudžbina za ovaj sto.</p>
+            `;
+
+        } else {
+
+            content.innerHTML = activeOrders.map(order => {
+
+                const date = new Date(order.created_at)
+                    .toLocaleString("sr-RS");
+
+                const isRequest =
+                    order.request_type === "racun" ||
+                    order.request_type === "konobar";
+
+                const isPartner = order.is_partner;
+
+                let orderClass = "";
+
+                if (isRequest) {
+                    orderClass = "request-table-order";
+                } else if (isPartner) {
+                    orderClass = "partner-table-order";
+                }
+
+                let details = "";
+
+                if (isRequest) {
+
+                    details = order.request_type === "racun"
+                        ? "Gost traži račun."
+                        : "Gost traži konobara.";
+
+                } else {
+
+                    const items = Array.isArray(order.items)
+                        ? order.items
+                        : [];
+
+                    details = items.map(item => `
+                        <p>
+                            ${escapeHtml(item.name || item.title || "Artikal")}
+                            × ${Number(item.quantity) || 0}
+                        </p>
+                    `).join("");
+
+                    details += `
+                        <p>
+                            <strong>
+                                Ukupno: ${(Number(order.total) || 0).toFixed(2)} RSD
+                            </strong>
+                        </p>
+                    `;
+                }
+
+                return `
+                    <div class="table-order ${orderClass}">
+
+                        ${isPartner
+                            ? '<div class="partner-badge">★ PARTNER ★</div>'
+                            : ""}
+
+                        ${isRequest
+                            ? `<div class="waiter-badge">
+                                ${order.request_type === "racun"
+                                    ? "ZAHTEV ZA RAČUN"
+                                    : "POZIV KONOBARU"}
+                               </div>`
+                            : ""}
+
+                        <p>Vreme: ${escapeHtml(date)}</p>
+
+                        <p>Status: ${escapeHtml(order.status)}</p>
+
+                        ${details}
+
+                    </div>
+                `;
+
+            }).join("");
+        }
+
+        document.getElementById("tableInfoModal")
+            .classList.remove("hidden");
+    }
+
+    // ZATVARANJE INFORMACIJA O STOLU
+
+    function closeTableInfo() {
+        document.getElementById("tableInfoModal")
+            .classList.add("hidden");
     }
 
     // PRIHVATANJE I ZAVRŠAVANJE
@@ -1290,6 +2358,11 @@
         if (event === "SIGNED_OUT") {
             loginPanel.classList.remove("hidden");
             dashboard.classList.add("hidden");
+
+            if (realtimeSubscription) {
+                db.removeChannel(realtimeSubscription);
+                realtimeSubscription = null;
+            }
         }
     });
 
