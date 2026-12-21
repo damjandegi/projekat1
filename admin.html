@@ -89,6 +89,13 @@
             background: #651f1f;
             color: white;
             border: 1px solid #d14b4b;
+            margin-left: auto;
+        }
+
+        .order-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .order {
@@ -428,30 +435,25 @@
                         <strong>Ukupno: ${Number(order.total).toFixed(2)} RSD</strong>
                     </p>
 
-                    <button class="accept"
-                        onclick="updateStatus('${order.id}', 'prihvaceno')">
-                        PRIHVATI
-                    </button>
+                    <div class="order-buttons">
 
-                    <button class="prepare"
-                        onclick="updateStatus('${order.id}', 'u_pripremi')">
-                        U PRIPREMI
-                    </button>
+                        <button class="accept"
+                            onclick="updateStatus('${order.id}', 'prihvaceno')">
+                            PRIHVATI
+                        </button>
 
-                    <button class="finish"
-                        onclick="updateStatus('${order.id}', 'zavrseno')">
-                        ZAVRŠENO
-                    </button>
+                        <button class="finish"
+                            onclick="updateStatus('${order.id}', 'zavrseno')">
+                            ZAVRŠENO
+                        </button>
 
-                    <button class="cancel"
-                        onclick="updateStatus('${order.id}', 'otkazano')">
-                        OTKAZANO
-                    </button>
 
-                    <button class="delete"
-                        onclick="deleteOrder('${order.id}')">
-                        OBRIŠI PORUDŽBINU
-                    </button>
+                        <button class="delete"
+                            onclick="deleteOrder('${order.id}')">
+                            OBRIŠI PORUDŽBINU
+                        </button>
+
+                    </div>
                 </div>
             `;
         }).join("");
