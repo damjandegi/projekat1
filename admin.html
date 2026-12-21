@@ -227,13 +227,26 @@
             border-radius: 9px;
         }
 
-        /* NAČIN PLAĆANJA */
+        /* RED ZA PLAĆANJE I BRISANJE */
+
+        .payment-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 12px;
+        }
 
         .payment-buttons {
             display: flex;
+            align-items: center;
             gap: 10px;
-            margin-top: 15px;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            margin: 0;
+        }
+
+        .payment-buttons button {
+            margin: 0;
         }
 
         .cash-button {
@@ -255,7 +268,8 @@
             border-radius: 7px;
             font-weight: bold;
             font-size: 13px;
-            margin-top: 12px;
+            margin: 0;
+            white-space: nowrap;
         }
 
         /* BRISANJE PORUDŽBINE */
@@ -264,7 +278,9 @@
             background: #651f1f;
             color: white;
             border: 1px solid #d14b4b;
-            margin-top: 12px;
+            margin: 0 0 0 auto;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .delete-modal {
@@ -344,8 +360,28 @@
                 flex-wrap: wrap;
             }
 
+            .payment-row {
+                gap: 5px;
+            }
+
+            .payment-buttons {
+                gap: 5px;
+                flex-shrink: 0;
+            }
+
             .payment-buttons button {
-                flex: 1;
+                padding: 10px 9px;
+                font-size: 11px;
+            }
+
+            .completed-delete {
+                font-size: 10px;
+                padding: 10px 7px;
+            }
+
+            .paid-label {
+                font-size: 11px;
+                padding: 9px 7px;
             }
         }
 
@@ -512,7 +548,7 @@
 
 </div>
 
-<!-- POTVRDA BRISANJA U ADMIN PANELU -->
+<!-- POTVRDA BRISANJA -->
 
 <div id="deleteModal" class="delete-modal hidden">
 
@@ -749,9 +785,11 @@
 
                 // ZAVRŠENE PORUDŽBINE — PLAĆANJE
 
+                let paymentHtml = "";
+
                 if (order.payment_method === "kes") {
 
-                    actionHtml = `
+                    paymentHtml = `
                         <div class="paid-label">
                             PLAĆENO — KEŠ
                         </div>
@@ -759,7 +797,7 @@
 
                 } else if (order.payment_method === "kartica") {
 
-                    actionHtml = `
+                    paymentHtml = `
                         <div class="paid-label">
                             PLAĆENO — KARTICA
                         </div>
@@ -767,7 +805,7 @@
 
                 } else {
 
-                    actionHtml = `
+                    paymentHtml = `
                         <div class="payment-buttons">
 
                             <button class="cash-button"
@@ -785,13 +823,19 @@
 
                 }
 
-                // DUGME ZA BRISANJE
+                // PLAĆANJE I BRISANJE U ISTOM REDU
 
-                actionHtml += `
-                    <button class="completed-delete"
-                        onclick="deleteCompletedOrder('${escapeHtml(order.id)}')">
-                        OBRIŠI PORUDŽBINU
-                    </button>
+                actionHtml = `
+                    <div class="payment-row">
+
+                        ${paymentHtml}
+
+                        <button class="completed-delete"
+                            onclick="deleteCompletedOrder('${escapeHtml(order.id)}')">
+                            OBRIŠI PORUDŽBINU
+                        </button>
+
+                    </div>
                 `;
             }
 
