@@ -227,6 +227,7 @@
             background: #292929;
             color: white;
             margin: 0 0 10px;
+            position: relative;
         }
 
         .sidebar button.active-page {
@@ -996,6 +997,7 @@
                     class="active-page"
                     onclick="showPage('active')">
                     AKTIVNE PORUDŽBINE
+                    <span id="activeOrdersDot" class="notification-dot"></span>
                 </button>
 
                 <button
@@ -1374,6 +1376,19 @@
         renderFloorNotifications();
     }
 
+    // OZNAČAVANJE AKTIVNIH PORUDŽBINA KAO PREGLEDANIH
+
+    function markActiveOrdersAsRead() {
+        allOrders.forEach(order => {
+            if (order.status !== "zavrseno") {
+                seenOrderIds.add(String(order.id));
+            }
+        });
+
+        saveSeenOrders();
+        renderFloorNotifications();
+    }
+
     function renderFloorNotifications() {
         const unreadOrders = allOrders.filter(order =>
             order.status !== "zavrseno" &&
@@ -1386,6 +1401,16 @@
                 getFloorForTable(order.table_number)
             )
         );
+
+        // CRVENA TAČKICA ZA AKTIVNE PORUDŽBINE
+
+        document.getElementById("activeOrdersDot")
+            .classList.toggle(
+                "visible",
+                unreadOrders.length > 0
+            );
+
+        // POSTOJEĆE TAČKICE NA MAPI
 
         document.getElementById("groundDot")
             .classList.toggle("visible", unreadFloors.has("ground"));
@@ -1524,6 +1549,11 @@
 
         if (page === "active") {
             title.textContent = "Aktivne porudžbine";
+
+            // Kada otvorimo aktivne porudžbine,
+            // sve trenutno aktivne porudžbine postaju pregledane.
+
+            markActiveOrdersAsRead();
 
             pdfButton.classList.add("hidden");
             deleteAllButton.classList.add("hidden");
