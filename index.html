@@ -1504,6 +1504,12 @@ function closeMenu() {
 
 function goBack() {
     if (currentView === "cart") {
+        // Prazni korpu kada se klikne NAZAD
+        cart = [];
+
+        // Osvežava prikaz korpe ako postoji funkcija za to
+        renderCart();
+
         if (activeCategory) {
             openCategory(activeCategory.category);
         } else {
