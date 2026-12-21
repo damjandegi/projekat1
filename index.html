@@ -798,34 +798,84 @@ footer {
 </section>
 
 <main>
+
+    <!-- TOPLI NAPICI -->
     <section class="menu-section">
-        <h2 class="section-title">Bezalkoholna pića</h2>
+        <h2 class="section-title">Topli napici</h2>
 
         <div class="cards">
-            <a class="card" href="#" data-category="kafe">
-                <img src="kafa.png" alt="Kafe">
-                <div class="card-name">Kafe</div>
-            </a>
-
-            <a class="card" href="#" data-category="sokovi">
-                <img src="sokovi.png" alt="Sokovi">
-                <div class="card-name">Sokovi</div>
+            <a class="card" href="#" data-category="tople-kafe">
+                <img src="kafa.png" alt="Tople kafe">
+                <div class="card-name">Tople kafe</div>
             </a>
 
             <a class="card" href="#" data-category="caj">
-                <img src="caj.png" alt="Čaj">
-                <div class="card-name">Čaj</div>
+                <img src="caj.png" alt="Čajevi">
+                <div class="card-name">Čajevi</div>
+            </a>
+
+            <a class="card" href="#" data-category="kafe-sa-alkoholom">
+                <img src="kafe-sa-alkoholom.png" alt="Kafe sa alkoholom">
+                <div class="card-name">Kafe sa alkoholom</div>
             </a>
         </div>
     </section>
 
+    <!-- HLADNI NAPICI -->
     <section class="menu-section">
-        <h2 class="section-title">Alkoholna pića</h2>
+        <h2 class="section-title">Hladni napici</h2>
 
         <div class="cards">
-            <a class="card" href="#" data-category="pivo">
-                <img src="pivo.png" alt="Pivo">
-                <div class="card-name">Pivo</div>
+            <a class="card" href="#" data-category="hladne-kafe">
+                <img src="hladne-kafe.png" alt="Hladne kafe">
+                <div class="card-name">Hladne kafe</div>
+            </a>
+
+            <a class="card" href="#" data-category="hladni-cajevi">
+                <img src="hladni-cajevi.png" alt="Hladni čajevi">
+                <div class="card-name">Hladni čajevi</div>
+            </a>
+
+            <a class="card" href="#" data-category="frappei">
+                <img src="frappei.png" alt="Frappei">
+                <div class="card-name">Frappei</div>
+            </a>
+
+            <a class="card" href="#" data-category="freezeri">
+                <img src="freezeri.png" alt="Freezeri">
+                <div class="card-name">Freezeri</div>
+            </a>
+
+            <a class="card" href="#" data-category="mdl">
+                <img src="limunada.png" alt="MDL">
+                <div class="card-name">Limunada</div>
+            </a>
+
+            <a class="card" href="#" data-category="cedjeni-sokovi">
+                <img src="sokovi.png" alt="Ceđeni sokovi">
+                <div class="card-name">Ceđeni sokovi</div>
+            </a>
+
+            <a class="card" href="#" data-category="sejkovi">
+                <img src="sejkovi.png" alt="Šejkovi">
+                <div class="card-name">Šejkovi</div>
+            </a>
+
+            <a class="card" href="#" data-category="proteinski-sejkovi">
+                <img src="proteinski-sejkovi.png" alt="Proteinski šejkovi">
+                <div class="card-name">Proteinski šejkovi</div>
+            </a>
+        </div>
+    </section>
+
+    <!-- OSTALA PIĆA -->
+    <section class="menu-section">
+        <h2 class="section-title">Ostala pića</h2>
+
+        <div class="cards">
+            <a class="card" href="#" data-category="bezalkoholna-pica">
+                <img src="bezalkoholna-pica.png" alt="Bezalkoholna pića">
+                <div class="card-name">Bezalkoholna pića</div>
             </a>
 
             <a class="card" href="#" data-category="kokteli">
@@ -833,27 +883,25 @@ footer {
                 <div class="card-name">Kokteli</div>
             </a>
 
-            <a class="card" href="#" data-category="vino">
-                <img src="vino.webp" alt="Vino">
-                <div class="card-name">Vino</div>
-            </a>
-
-            <a class="card" href="#" data-category="bonanza-1">
-                <img src="bonanza.webp" alt="Bonanza">
-                <div class="card-name">Bonanza</div>
-            </a>
-
-            <a class="card" href="#" data-category="bonanza-2">
-                <img src="bonanza.webp" alt="Bonanza">
-                <div class="card-name">Bonanza</div>
-            </a>
-
-            <a class="card" href="#" data-category="bonanza-3">
-                <img src="bonanza.webp" alt="Bonanza">
-                <div class="card-name">Bonanza</div>
+            <a class="card" href="#" data-category="pivo">
+                <img src="pivo.png" alt="Pivo">
+                <div class="card-name">Pivo</div>
             </a>
         </div>
     </section>
+
+    <!-- DEZERTI -->
+    <section class="menu-section">
+        <h2 class="section-title">Dezerti</h2>
+
+        <div class="cards">
+            <a class="card" href="#" data-category="dezerti">
+                <img src="dezerti.png" alt="Dezerti">
+                <div class="card-name">Dezerti</div>
+            </a>
+        </div>
+    </section>
+
 </main>
 
 <footer>
@@ -947,111 +995,191 @@ const tableNumber =
 
 const categories = [
     {
-        name: "Kafe",
-        category: "kafe",
+        name: "Tople kafe",
+        category: "tople-kafe",
         items: [
-            { name: "Espresso", price: 180 },
-            { name: "Espresso sa mlekom", price: 200 },
-            { name: "Dupli espresso", price: 250 },
-            { name: "Domaća kafa", price: 180 },
-            { name: "Produženi espresso", price: 190 },
-            { name: "Cappuccino", price: 250 },
-            { name: "Nes kafa", price: 270 },
-            { name: "Nes sa šlagom", price: 300 },
-            { name: "Latte macchiato", price: 300 },
-            { name: "Ice coffee", price: 350 }
-        ]
-    },
-    {
-        name: "Sokovi",
-        category: "sokovi",
-        items: [
-            { name: "Coca-Cola", price: 250 },
-            { name: "Coca-Cola Zero", price: 250 },
-            { name: "Fanta", price: 250 },
-            { name: "Sprite", price: 250 },
-            { name: "Schweppes", price: 260 },
-            { name: "Tonic", price: 260 },
-            { name: "Next sok", price: 250 },
-            { name: "Limunada", price: 300 },
-            { name: "Ceđena pomorandža", price: 400 },
-            { name: "Voda", price: 180 },
-            { name: "Kisela voda", price: 180 }
+            { name: "Espresso", price: 220 },
+            { name: "Espresso doppio", price: 280 },
+            { name: "Cappuccino", price: 290 },
+            { name: "Cappuccino XL", price: 340 },
+            { name: "Latte macchiato", price: 330 },
+            { name: "Ness classic", price: 280 },
+            { name: "Ness whipped", price: 320 },
+            { name: "Americano", price: 260 },
+            { name: "Flat white", price: 350 },
+            { name: "Mocha", price: 370 }
         ]
     },
     {
         name: "Čajevi",
         category: "caj",
         items: [
-            { name: "Domaći čaj", price: 220 },
-            { name: "Čaj od nane", price: 220 },
-            { name: "Čaj od kamilice", price: 220 },
-            { name: "Šumsko voće", price: 220 },
-            { name: "Zeleni čaj", price: 240 },
-            { name: "Đumbir i limun", price: 260 }
+            { name: "Tea mint", price: 230 },
+            { name: "Tea forest", price: 250 },
+            { name: "Tea chamomile", price: 230 },
+            { name: "Tea green", price: 250 },
+            { name: "Tea ginger", price: 270 },
+            { name: "Tea lemon", price: 240 }
         ]
     },
     {
-        name: "Pivo",
-        category: "pivo",
+        name: "Kafe sa alkoholom",
+        category: "kafe-sa-alkoholom",
         items: [
-            { name: "Jelen 0.33", price: 280 },
-            { name: "Jelen 0.5", price: 320 },
-            { name: "Lav 0.33", price: 280 },
-            { name: "Lav 0.5", price: 320 },
-            { name: "Zaječarsko 0.33", price: 280 },
-            { name: "Zaječarsko 0.5", price: 320 },
-            { name: "Heineken 0.25", price: 350 },
-            { name: "Heineken 0.4", price: 400 },
-            { name: "Nikšićko", price: 300 },
-            { name: "Bezalkoholno pivo", price: 300 }
+            { name: "Irish coffee", price: 490 },
+            { name: "Coffee baileys", price: 520 },
+            { name: "Coffee rum", price: 480 },
+            { name: "Coffee amaretto", price: 500 },
+            { name: "Mandem coffee", price: 550 }
+        ]
+    },
+    {
+        name: "Hladne kafe",
+        category: "hladne-kafe",
+        items: [
+            { name: "Ice espresso", price: 290 },
+            { name: "Ice latte", price: 340 },
+            { name: "Ice mocha", price: 390 },
+            { name: "Cold brew", price: 350 },
+            { name: "Vanilla ice coffee", price: 390 },
+            { name: "Caramel ice coffee", price: 410 }
+        ]
+    },
+    {
+        name: "Hladni čajevi",
+        category: "hladni-cajevi",
+        items: [
+            { name: "Ice tea peach", price: 290 },
+            { name: "Ice tea lemon", price: 290 },
+            { name: "Ice tea forest", price: 320 },
+            { name: "Ice tea mango", price: 330 },
+            { name: "Ice tea mint", price: 300 }
+        ]
+    },
+    {
+        name: "Frappei",
+        category: "frappei",
+        items: [
+            { name: "Frappe classic", price: 350 },
+            { name: "Frappe vanilla", price: 390 },
+            { name: "Frappe caramel", price: 420 },
+            { name: "Frappe chocolate", price: 420 },
+            { name: "Frappe hazelnut", price: 430 },
+            { name: "Frappe Oreo", price: 450 }
+        ]
+    },
+    {
+        name: "Freezeri",
+        category: "freezeri",
+        items: [
+            { name: "Freezer strawberry", price: 350 },
+            { name: "Freezer blue", price: 350 },
+            { name: "Freezer mango", price: 380 },
+            { name: "Freezer lemon", price: 330 },
+            { name: "Freezer tropical", price: 390 }
+        ]
+    },
+    {
+        name: "MDL",
+        category: "mdl",
+        items: [
+            { name: "MDL classic", price: 390 },
+            { name: "MDL vanilla", price: 420 },
+            { name: "MDL chocolate", price: 440 },
+            { name: "MDL caramel", price: 440 },
+            { name: "MDL strawberry", price: 420 }
+        ]
+    },
+    {
+        name: "Ceđeni sokovi",
+        category: "cedjeni-sokovi",
+        items: [
+            { name: "Orange fresh", price: 390 },
+            { name: "Lemon fresh", price: 350 },
+            { name: "Grapefruit fresh", price: 420 },
+            { name: "Mix fresh", price: 450 },
+            { name: "Carrot fresh", price: 390 }
+        ]
+    },
+    {
+        name: "Šejkovi",
+        category: "sejkovi",
+        items: [
+            { name: "Shake vanilla", price: 420 },
+            { name: "Shake chocolate", price: 440 },
+            { name: "Shake strawberry", price: 420 },
+            { name: "Shake banana", price: 430 },
+            { name: "Shake Oreo", price: 470 },
+            { name: "Shake pistachio", price: 490 }
+        ]
+    },
+    {
+        name: "Proteinski šejkovi",
+        category: "proteinski-sejkovi",
+        items: [
+            { name: "Protein vanilla", price: 490 },
+            { name: "Protein chocolate", price: 490 },
+            { name: "Protein banana", price: 510 },
+            { name: "Protein strawberry", price: 510 },
+            { name: "Protein mix", price: 550 }
+        ]
+    },
+    {
+        name: "Bezalkoholna pića",
+        category: "bezalkoholna-pica",
+        items: [
+            { name: "Coca-Cola 0.25", price: 260 },
+            { name: "Coca-Cola Zero", price: 260 },
+            { name: "Fanta", price: 260 },
+            { name: "Sprite", price: 260 },
+            { name: "Schweppes", price: 280 },
+            { name: "Tonic", price: 280 },
+            { name: "Next", price: 270 },
+            { name: "Kisela voda", price: 190 },
+            { name: "Negazirana voda", price: 190 },
+            { name: "Limunada", price: 320 }
         ]
     },
     {
         name: "Kokteli",
         category: "kokteli",
         items: [
-            { name: "Mojito", price: 650 },
-            { name: "Aperol Spritz", price: 700 },
-            { name: "Hugo", price: 700 },
-            { name: "Cuba Libre", price: 650 },
-            { name: "Tequila Sunrise", price: 650 },
-            { name: "Sex on the Beach", price: 700 },
-            { name: "Blue Lagoon", price: 650 },
-            { name: "Gin Tonic", price: 650 },
-            { name: "Piña Colada", price: 700 },
-            { name: "Long Island", price: 850 }
+            { name: "Mojito", price: 690 },
+            { name: "Aperol Spritz", price: 750 },
+            { name: "Hugo", price: 720 },
+            { name: "Cuba Libre", price: 680 },
+            { name: "Blue Lagoon", price: 690 },
+            { name: "Gin Tonic", price: 700 },
+            { name: "Pina Colada", price: 750 },
+            { name: "Sex on the Beach", price: 720 }
         ]
     },
     {
-        name: "Vino",
-        category: "vino",
+        name: "Pivo",
+        category: "pivo",
         items: [
-            { name: "Vranac", price: 350 },
-            { name: "Cabernet", price: 400 },
-            { name: "Merlot", price: 400 },
-            { name: "Tamjanika", price: 400 },
-            { name: "Chardonnay", price: 400 },
-            { name: "Grašac", price: 350 },
-            { name: "Rose", price: 350 },
-            { name: "Prosecco", price: 500 },
-            { name: "Vino - flaša", price: 1800 }
+            { name: "Jelen 0.33", price: 320 },
+            { name: "Jelen 0.5", price: 370 },
+            { name: "Lav 0.33", price: 320 },
+            { name: "Lav 0.5", price: 370 },
+            { name: "Heineken 0.25", price: 390 },
+            { name: "Heineken 0.4", price: 450 },
+            { name: "Zaječarsko 0.5", price: 370 }
         ]
     },
     {
-        name: "Bonanza 1",
-        category: "bonanza-1",
-        items: []
-    },
-    {
-        name: "Bonanza 2",
-        category: "bonanza-2",
-        items: []
-    },
-    {
-        name: "Bonanza 3",
-        category: "bonanza-3",
-        items: []
+        name: "Dezerti",
+        category: "dezerti",
+        items: [
+            { name: "Cheesecake", price: 450 },
+            { name: "Brownie", price: 420 },
+            { name: "Pancake choco", price: 390 },
+            { name: "Pancake Oreo", price: 450 },
+            { name: "Tiramisu", price: 490 },
+            { name: "Chocolate cake", price: 470 },
+            { name: "Waffle", price: 430 },
+            { name: "Mandem dessert", price: 550 }
+        ]
     }
 ];
 
