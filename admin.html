@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="sr">
 <head>
@@ -58,6 +59,11 @@
             margin: 5px 5px 5px 0;
         }
 
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .main-btn {
             background: #d6ad60;
             color: #111;
@@ -70,26 +76,9 @@
             color: #111;
         }
 
-        .prepare {
-            background: #4285d4;
-            color: white;
-        }
-
         .finish {
             background: #279b59;
             color: white;
-        }
-
-        .cancel {
-            background: #a83232;
-            color: white;
-        }
-
-        .delete {
-            background: #651f1f;
-            color: white;
-            border: 1px solid #d14b4b;
-            margin-left: auto;
         }
 
         .order-buttons {
@@ -107,12 +96,8 @@
             margin-bottom: 15px;
         }
 
-        .order h3 {
-            color: #d6ad60;
-            margin-bottom: 10px;
-        }
-
         /* PARTNER PORUDŽBINA */
+
         .partner-order {
             background: linear-gradient(135deg, #302719, #242019);
             border: 2px solid #d6ad60;
@@ -136,6 +121,11 @@
             margin-bottom: 12px;
         }
 
+        .order h3 {
+            color: #d6ad60;
+            margin-bottom: 10px;
+        }
+
         .order p {
             margin: 7px 0;
             color: #ddd;
@@ -151,7 +141,7 @@
         }
 
         .hidden {
-            display: none;
+            display: none !important;
         }
 
         #message {
@@ -177,63 +167,248 @@
             color: #aaa;
             padding: 20px 0;
         }
-        /* POZADINA POPUP PROZORA */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.8);
-            justify-content: center;
-            align-items: center;
-            z-index: 9999;
-            padding: 20px;
-        }
 
-        .modal-overlay.active {
+        /* RASPORED ADMIN PANELA */
+
+        .admin-layout {
             display: flex;
+            gap: 20px;
+            align-items: flex-start;
         }
 
-        /* POPUP PROZOR */
-        .modal-box {
+        .sidebar {
+            width: 220px;
+            min-width: 220px;
             background: #1d1d1d;
-            border: 1px solid #d6ad60;
-            border-radius: 16px;
-            padding: 30px;
-            max-width: 400px;
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .sidebar button {
+            display: block;
             width: 100%;
-            text-align: center;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            text-align: left;
+            background: #292929;
+            color: white;
+            margin: 0 0 10px;
         }
 
-        .modal-box h2 {
-            color: #d6ad60;
-            margin-bottom: 15px;
+        .sidebar button.active-page {
+            background: #d6ad60;
+            color: #111;
         }
 
-        .modal-box p {
-            color: #ccc;
-            line-height: 1.5;
-            margin-bottom: 25px;
+        .page-content {
+            flex: 1;
+            min-width: 0;
         }
 
-        .modal-buttons {
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* PDF IKONICA */
+
+        .pdf-button {
+            background: #d6ad60;
+            color: #111;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: 9px;
+        }
+
+        /* NAČIN PLAĆANJA */
+
+        .payment-buttons {
             display: flex;
             gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
         }
 
-        .modal-buttons button {
+        .cash-button {
+            background: #279b59;
+            color: white;
+        }
+
+        .card-button {
+            background: #3478bd;
+            color: white;
+        }
+
+        .paid-label {
+            display: inline-block;
+            background: #1d5938;
+            color: #a5f0bf;
+            border: 1px solid #279b59;
+            padding: 9px 13px;
+            border-radius: 7px;
+            font-weight: bold;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        /* BRISANJE PORUDŽBINE */
+
+        .completed-delete {
+            background: #651f1f;
+            color: white;
+            border: 1px solid #d14b4b;
+            margin-top: 12px;
+        }
+
+        .delete-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 9999;
+        }
+
+        .delete-box {
+            width: 100%;
+            max-width: 400px;
+            background: #1d1d1d;
+            border: 1px solid #d6ad60;
+            border-radius: 14px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(214, 173, 96, 0.15);
+        }
+
+        .delete-box h2 {
+            color: #d6ad60;
+            margin-bottom: 15px;
+            font-size: 21px;
+        }
+
+        .delete-box p {
+            color: #ddd;
+            line-height: 1.6;
+        }
+
+        .delete-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .delete-actions button {
             flex: 1;
             margin: 0;
         }
 
-        .modal-cancel {
+        .cancel-delete {
             background: #444;
             color: white;
         }
 
-        .modal-confirm {
-            background: #a83232;
+        .confirm-delete {
+            background: #a52a2a;
             color: white;
+        }
+
+        @media (max-width: 700px) {
+            .admin-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                display: flex;
+                gap: 8px;
+            }
+
+            .sidebar button {
+                margin: 0;
+                text-align: center;
+                font-size: 11px;
+                padding: 10px 6px;
+            }
+
+            .order-buttons {
+                flex-wrap: wrap;
+            }
+
+            .payment-buttons button {
+                flex: 1;
+            }
+        }
+
+        /* PDF / ŠTAMPA */
+
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0;
+            }
+
+            h1 {
+                color: black !important;
+            }
+
+            .sidebar,
+            .topbar,
+            .pdf-button,
+            .order-buttons,
+            .payment-buttons,
+            .completed-delete,
+            .delete-modal {
+                display: none !important;
+            }
+
+            .admin-layout {
+                display: block;
+            }
+
+            .page-content {
+                width: 100%;
+            }
+
+            .order {
+                background: white !important;
+                color: black !important;
+                border: 1px solid #999 !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+
+            .order h3,
+            .order p,
+            .order .status {
+                color: black !important;
+            }
+
+            .partner-order {
+                border: 2px solid #b58a35 !important;
+            }
+
+            .partner-badge {
+                color: black !important;
+                border: 1px solid #b58a35;
+                background: white !important;
+            }
+
+            .paid-label {
+                background: white !important;
+                color: black !important;
+                border: 1px solid #555 !important;
+            }
         }
     </style>
 </head>
@@ -273,37 +448,105 @@
             <button class="logout" onclick="logout()">ODJAVI SE</button>
         </div>
 
-        <div id="orders">
-            <p class="empty">Učitavanje porudžbina...</p>
+        <div class="admin-layout">
+
+            <aside class="sidebar">
+
+                <button
+                    id="activePageButton"
+                    class="active-page"
+                    onclick="showPage('active')">
+                    AKTIVNE PORUDŽBINE
+                </button>
+
+                <button
+                    id="completedPageButton"
+                    onclick="showPage('completed')">
+                    ZAVRŠENE PORUDŽBINE
+                </button>
+
+            </aside>
+
+            <main class="page-content">
+
+                <div class="page-heading">
+
+                    <h2 id="pageTitle">Aktivne porudžbine</h2>
+
+                    <button
+                        id="pdfButton"
+                        class="pdf-button hidden"
+                        onclick="savePDF()"
+                        title="Sačuvaj PDF"
+                        aria-label="Sačuvaj PDF">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                            width="23"
+                            height="23"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round">
+
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+
+                        </svg>
+
+                    </button>
+
+                </div>
+
+                <div id="orders">
+                    <p class="empty">Učitavanje porudžbina...</p>
+                </div>
+
+            </main>
+
         </div>
 
     </section>
 
 </div>
 
-<div id="deleteModal" class="modal-overlay">
-    <div class="modal-box">
-        <h2>MANDEM BAR</h2>
+<!-- POTVRDA BRISANJA U ADMIN PANELU -->
+
+<div id="deleteModal" class="delete-modal hidden">
+
+    <div class="delete-box">
+
+        <h2>BRISANJE PORUDŽBINE</h2>
 
         <p>
-            Da li si siguran da želiš da obrišeš ovu porudžbinu?
-            Ova radnja se ne može poništiti.
+            Da li si siguran da želiš da obrišeš ovu završenu porudžbinu?
         </p>
 
-        <div class="modal-buttons">
-            <button class="modal-cancel" onclick="closeDeleteModal()">
+        <div class="delete-actions">
+
+            <button
+                class="cancel-delete"
+                onclick="closeDeleteModal()">
                 ODUSTANI
             </button>
 
-            <button class="modal-confirm" onclick="confirmDelete()">
-                DA, OBRIŠI
+            <button
+                class="confirm-delete"
+                onclick="confirmDelete()">
+                OBRIŠI
             </button>
+
         </div>
+
     </div>
+
 </div>
 
 <script>
     const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
+
     const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
 
     const db = window.supabase.createClient(
@@ -317,6 +560,11 @@
     const ordersContainer = document.getElementById("orders");
 
     let realtimeSubscription = null;
+    let allOrders = [];
+    let currentPage = "active";
+    let orderToDelete = null;
+
+    // PRIJAVA
 
     async function login() {
         const email = document.getElementById("email").value.trim();
@@ -337,6 +585,8 @@
         await checkSession();
     }
 
+    // ODJAVA
+
     async function logout() {
         if (realtimeSubscription) {
             await db.removeChannel(realtimeSubscription);
@@ -344,13 +594,20 @@
         }
 
         await db.auth.signOut();
+
         dashboard.classList.add("hidden");
         loginPanel.classList.remove("hidden");
+
         ordersContainer.innerHTML = "";
+        allOrders = [];
     }
 
+    // PROVERA ADMIN NALOGA
+
     async function checkSession() {
-        const { data: { session } } = await db.auth.getSession();
+        const {
+            data: { session }
+        } = await db.auth.getSession();
 
         if (!session) {
             loginPanel.classList.remove("hidden");
@@ -366,7 +623,8 @@
 
         if (error || !admin) {
             await db.auth.signOut();
-            message.textContent = "Ovaj nalog nema administratorski pristup.";
+            message.textContent =
+                "Ovaj nalog nema administratorski pristup.";
             return;
         }
 
@@ -377,10 +635,9 @@
         subscribeToOrders();
     }
 
-    async function loadOrders() {
-        ordersContainer.innerHTML =
-            '<p class="empty">Učitavanje porudžbina...</p>';
+    // UČITAVANJE PORUDŽBINA
 
+    async function loadOrders() {
         const { data, error } = await db
             .from("orders")
             .select("*")
@@ -388,22 +645,73 @@
 
         if (error) {
             ordersContainer.innerHTML =
-                '<p>Greška pri učitavanju: ' + escapeHtml(error.message) + '</p>';
+                '<p class="empty">Greška pri učitavanju: ' +
+                escapeHtml(error.message) +
+                '</p>';
             return;
         }
 
         renderOrders(data || []);
     }
 
+    // PROMENA STRANICE
+
+    function showPage(page) {
+        currentPage = page;
+
+        document.getElementById("activePageButton")
+            .classList.toggle("active-page", page === "active");
+
+        document.getElementById("completedPageButton")
+            .classList.toggle("active-page", page === "completed");
+
+        const title = document.getElementById("pageTitle");
+        const pdfButton = document.getElementById("pdfButton");
+
+        if (page === "active") {
+            title.textContent = "Aktivne porudžbine";
+            pdfButton.classList.add("hidden");
+        }
+
+        if (page === "completed") {
+            title.textContent = "Završene porudžbine";
+            pdfButton.classList.remove("hidden");
+        }
+
+        renderOrders(allOrders);
+    }
+
+    // PRIKAZ PORUDŽBINA
+
     function renderOrders(orders) {
-        if (!orders.length) {
+        allOrders = orders;
+
+        let filteredOrders = [];
+
+        if (currentPage === "active") {
+            filteredOrders = allOrders.filter(order =>
+                order.status !== "zavrseno"
+            );
+        } else {
+            filteredOrders = allOrders.filter(order =>
+                order.status === "zavrseno"
+            );
+        }
+
+        if (!filteredOrders.length) {
             ordersContainer.innerHTML =
-                '<p class="empty">Trenutno nema porudžbina.</p>';
+                currentPage === "active"
+                    ? '<p class="empty">Trenutno nema aktivnih porudžbina.</p>'
+                    : '<p class="empty">Nema završenih porudžbina.</p>';
+
             return;
         }
 
-        ordersContainer.innerHTML = orders.map(order => {
-            const items = Array.isArray(order.items) ? order.items : [];
+        ordersContainer.innerHTML = filteredOrders.map(order => {
+
+            const items = Array.isArray(order.items)
+                ? order.items
+                : [];
 
             const itemsHtml = items.map(item => `
                 <p>
@@ -412,14 +720,89 @@
                 </p>
             `).join("");
 
-            const date = new Date(order.created_at).toLocaleString("sr-RS");
+            const date = new Date(order.created_at)
+                .toLocaleString("sr-RS");
+
+            let actionHtml = "";
+
+            // AKTIVNE PORUDŽBINE
+
+            if (currentPage === "active") {
+
+                actionHtml = `
+                    <div class="order-buttons">
+
+                        <button class="accept"
+                            onclick="updateStatus('${escapeHtml(order.id)}', 'prihvaceno')">
+                            PRIHVATI
+                        </button>
+
+                        <button class="finish"
+                            onclick="updateStatus('${escapeHtml(order.id)}', 'zavrseno')">
+                            ZAVRŠENO
+                        </button>
+
+                    </div>
+                `;
+
+            } else {
+
+                // ZAVRŠENE PORUDŽBINE — PLAĆANJE
+
+                if (order.payment_method === "kes") {
+
+                    actionHtml = `
+                        <div class="paid-label">
+                            PLAĆENO — KEŠ
+                        </div>
+                    `;
+
+                } else if (order.payment_method === "kartica") {
+
+                    actionHtml = `
+                        <div class="paid-label">
+                            PLAĆENO — KARTICA
+                        </div>
+                    `;
+
+                } else {
+
+                    actionHtml = `
+                        <div class="payment-buttons">
+
+                            <button class="cash-button"
+                                onclick="setPayment('${escapeHtml(order.id)}', 'kes')">
+                                KEŠ
+                            </button>
+
+                            <button class="card-button"
+                                onclick="setPayment('${escapeHtml(order.id)}', 'kartica')">
+                                KARTICA
+                            </button>
+
+                        </div>
+                    `;
+
+                }
+
+                // DUGME ZA BRISANJE
+
+                actionHtml += `
+                    <button class="completed-delete"
+                        onclick="deleteCompletedOrder('${escapeHtml(order.id)}')">
+                        OBRIŠI PORUDŽBINU
+                    </button>
+                `;
+            }
 
             return `
-            <div class="order ${order.is_partner ? "partner-order" : ""}">
+                <div class="order ${order.is_partner ? "partner-order" : ""}">
 
-                ${order.is_partner ? '<div class="partner-badge">★ PARTNER ★</div>' : ""}
+                    ${order.is_partner
+                        ? '<div class="partner-badge">★ PARTNER ★</div>'
+                        : ""}
 
-                <h3>Sto: ${escapeHtml(order.table_number)}</h3>
+                    <h3>Sto: ${escapeHtml(order.table_number)}</h3>
 
                     <p>Vreme: ${escapeHtml(date)}</p>
 
@@ -432,32 +815,20 @@
                     </div>
 
                     <p>
-                        <strong>Ukupno: ${Number(order.total).toFixed(2)} RSD</strong>
+                        <strong>
+                            Ukupno: ${(Number(order.total) || 0).toFixed(2)} RSD
+                        </strong>
                     </p>
 
-                    <div class="order-buttons">
+                    ${actionHtml}
 
-                        <button class="accept"
-                            onclick="updateStatus('${order.id}', 'prihvaceno')">
-                            PRIHVATI
-                        </button>
-
-                        <button class="finish"
-                            onclick="updateStatus('${order.id}', 'zavrseno')">
-                            ZAVRŠENO
-                        </button>
-
-
-                        <button class="delete"
-                            onclick="deleteOrder('${order.id}')">
-                            OBRIŠI PORUDŽBINU
-                        </button>
-
-                    </div>
                 </div>
             `;
+
         }).join("");
     }
+
+    // PRIHVATANJE I ZAVRŠAVANJE
 
     async function updateStatus(id, status) {
         const { error } = await db
@@ -473,47 +844,94 @@
         await loadOrders();
     }
 
-let orderToDelete = null;
+    // IZBOR NAČINA PLAĆANJA
 
-function deleteOrder(id) {
-    orderToDelete = id;
+    async function setPayment(id, method) {
+        const { error } = await db
+            .from("orders")
+            .update({
+                payment_method: method
+            })
+            .eq("id", id)
+            .eq("status", "zavrseno");
 
-    document.getElementById("deleteModal")
-        .classList.add("active");
-}
+        if (error) {
+            alert("Greška pri čuvanju načina plaćanja: " + error.message);
+            return;
+        }
 
-function closeDeleteModal() {
-    orderToDelete = null;
-
-    document.getElementById("deleteModal")
-        .classList.remove("active");
-}
-
-async function confirmDelete() {
-    if (!orderToDelete) return;
-
-    const id = orderToDelete;
-
-    const deleteButton = document.querySelector(".modal-confirm");
-    deleteButton.disabled = true;
-    deleteButton.textContent = "BRISANJE...";
-
-    const { error } = await db
-        .from("orders")
-        .delete()
-        .eq("id", id);
-
-    deleteButton.disabled = false;
-    deleteButton.textContent = "DA, OBRIŠI";
-
-    if (error) {
-        alert("Greška pri brisanju: " + error.message);
-        return;
+        await loadOrders();
     }
 
-    closeDeleteModal();
-    await loadOrders();
-}
+    // OTVARANJE POTVRDE BRISANJA
+
+    function deleteCompletedOrder(id) {
+        const order = allOrders.find(item =>
+            String(item.id) === String(id)
+        );
+
+        if (!order || order.status !== "zavrseno") {
+            return;
+        }
+
+        orderToDelete = id;
+
+        document.getElementById("deleteModal")
+            .classList.remove("hidden");
+    }
+
+    // ZATVARANJE POTVRDE
+
+    function closeDeleteModal() {
+        orderToDelete = null;
+
+        document.getElementById("deleteModal")
+            .classList.add("hidden");
+    }
+
+    // POTVRDA BRISANJA
+
+    async function confirmDelete() {
+        if (!orderToDelete) {
+            return;
+        }
+
+        const id = orderToDelete;
+        const button = document.querySelector(".confirm-delete");
+
+        button.disabled = true;
+        button.textContent = "BRISANJE...";
+
+        const { error } = await db
+            .from("orders")
+            .delete()
+            .eq("id", id)
+            .eq("status", "zavrseno");
+
+        button.disabled = false;
+        button.textContent = "OBRIŠI";
+
+        if (error) {
+            alert("Greška pri brisanju: " + error.message);
+            return;
+        }
+
+        closeDeleteModal();
+
+        await loadOrders();
+    }
+
+    // PDF / ŠTAMPA
+
+    function savePDF() {
+        if (currentPage !== "completed") {
+            return;
+        }
+
+        window.print();
+    }
+
+    // AUTOMATSKO OSVEŽAVANJE PORUDŽBINA
 
     function subscribeToOrders() {
         if (realtimeSubscription) {
@@ -534,6 +952,8 @@ async function confirmDelete() {
             .subscribe();
     }
 
+    // ZAŠTITA HTML PRIKAZA
+
     function escapeHtml(value) {
         return String(value ?? "").replace(/[&<>"']/g, char => ({
             "&": "&amp;",
@@ -544,6 +964,8 @@ async function confirmDelete() {
         })[char]);
     }
 
+    // ODJAVA
+
     db.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_OUT") {
             loginPanel.classList.remove("hidden");
@@ -551,7 +973,10 @@ async function confirmDelete() {
         }
     });
 
+    // POKRETANJE ADMIN PANELA
+
     checkSession();
+
 </script>
 
 </body>
