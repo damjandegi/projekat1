@@ -121,6 +121,41 @@
             margin-bottom: 12px;
         }
 
+        /* ZAHTEVI ZA RAČUN I KONOBARA */
+
+        .waiter-request {
+            background: linear-gradient(135deg, #101e38, #142747);
+            border: 2px solid #24569a;
+            border-left: 7px solid #3988ed;
+            box-shadow: 0 0 20px rgba(45, 120, 220, 0.2);
+        }
+
+        .waiter-request h3 {
+            color: #83baff;
+        }
+
+        .waiter-badge {
+            display: inline-block;
+            background: #2466b5;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            padding: 8px 13px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .waiter-request .status {
+            background: #1d3c65;
+            border: 1px solid #3478bd;
+            color: #b9d9ff;
+        }
+
+        .waiter-request p {
+            color: #d6e7ff;
+        }
+
         .order h3 {
             color: #d6ad60;
             margin-bottom: 10px;
@@ -213,6 +248,13 @@
             margin-bottom: 20px;
         }
 
+        .page-heading-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
         /* PDF IKONICA */
 
         .pdf-button {
@@ -225,6 +267,21 @@
             justify-content: center;
             padding: 0;
             border-radius: 9px;
+            margin: 0;
+        }
+
+        /* MASOVNO BRISANJE */
+
+        .delete-all-button {
+            background: #8b2525;
+            color: white;
+            border: 1px solid #d14b4b;
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .delete-all-button:hover {
+            background: #b52d2d;
         }
 
         /* RED ZA PLAĆANJE I BRISANJE */
@@ -272,7 +329,7 @@
             white-space: nowrap;
         }
 
-        /* BRISANJE PORUDŽBINE */
+        /* POJEDINAČNO BRISANJE */
 
         .completed-delete {
             background: #651f1f;
@@ -282,6 +339,8 @@
             white-space: nowrap;
             flex-shrink: 0;
         }
+
+        /* MODAL ZA POTVRDU */
 
         .delete-modal {
             position: fixed;
@@ -383,6 +442,15 @@
                 font-size: 11px;
                 padding: 9px 7px;
             }
+
+            .page-heading-actions {
+                gap: 6px;
+            }
+
+            .delete-all-button {
+                font-size: 10px;
+                padding: 10px 8px;
+            }
         }
 
         /* PDF / ŠTAMPA */
@@ -401,6 +469,7 @@
             .sidebar,
             .topbar,
             .pdf-button,
+            .delete-all-button,
             .order-buttons,
             .payment-buttons,
             .completed-delete,
@@ -437,6 +506,16 @@
             .partner-badge {
                 color: black !important;
                 border: 1px solid #b58a35;
+                background: white !important;
+            }
+
+            .waiter-request {
+                border: 2px solid #3478bd !important;
+            }
+
+            .waiter-badge {
+                color: black !important;
+                border: 1px solid #3478bd;
                 background: white !important;
             }
 
@@ -509,30 +588,41 @@
 
                     <h2 id="pageTitle">Aktivne porudžbine</h2>
 
-                    <button
-                        id="pdfButton"
-                        class="pdf-button hidden"
-                        onclick="savePDF()"
-                        title="Sačuvaj PDF"
-                        aria-label="Sačuvaj PDF">
+                    <div class="page-heading-actions">
 
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                            width="23"
-                            height="23"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round">
+                        <button
+                            id="pdfButton"
+                            class="pdf-button hidden"
+                            onclick="savePDF()"
+                            title="Sačuvaj PDF"
+                            aria-label="Sačuvaj PDF">
 
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline points="7 10 12 15 17 10"/>
-                            <line x1="12" y1="15" x2="12" y2="3"/>
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                width="23"
+                                height="23"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round">
 
-                        </svg>
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
 
-                    </button>
+                            </svg>
+
+                        </button>
+
+                        <button
+                            id="deleteAllButton"
+                            class="delete-all-button hidden"
+                            onclick="deleteAllCompletedOrders()">
+                            OBRIŠI SVE ZAVRŠENE
+                        </button>
+
+                    </div>
 
                 </div>
 
@@ -548,7 +638,7 @@
 
 </div>
 
-<!-- POTVRDA BRISANJA -->
+<!-- POTVRDA POJEDINAČNOG BRISANJA -->
 
 <div id="deleteModal" class="delete-modal hidden">
 
@@ -580,6 +670,40 @@
 
 </div>
 
+<!-- POTVRDA BRISANJA SVIH ZAVRŠENIH PORUDŽBINA -->
+
+<div id="deleteAllModal" class="delete-modal hidden">
+
+    <div class="delete-box">
+
+        <h2>BRISANJE SVIH PORUDŽBINA</h2>
+
+        <p>
+            Da li si siguran da želiš da obrišeš SVE završene porudžbine?
+            Ova radnja se ne može poništiti.
+        </p>
+
+        <div class="delete-actions">
+
+            <button
+                class="cancel-delete"
+                onclick="closeDeleteAllModal()">
+                ODUSTANI
+            </button>
+
+            <button
+                id="confirmDeleteAllButton"
+                class="confirm-delete"
+                onclick="confirmDeleteAll()">
+                OBRIŠI SVE
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
 <script>
     const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
 
@@ -599,6 +723,8 @@
     let allOrders = [];
     let currentPage = "active";
     let orderToDelete = null;
+
+    let deletingAllOrders = false;
 
     // PRIJAVA
 
@@ -703,15 +829,18 @@
 
         const title = document.getElementById("pageTitle");
         const pdfButton = document.getElementById("pdfButton");
+        const deleteAllButton = document.getElementById("deleteAllButton");
 
         if (page === "active") {
             title.textContent = "Aktivne porudžbine";
             pdfButton.classList.add("hidden");
+            deleteAllButton.classList.add("hidden");
         }
 
         if (page === "completed") {
             title.textContent = "Završene porudžbine";
             pdfButton.classList.remove("hidden");
+            deleteAllButton.classList.remove("hidden");
         }
 
         renderOrders(allOrders);
@@ -745,6 +874,82 @@
 
         ordersContainer.innerHTML = filteredOrders.map(order => {
 
+            const date = new Date(order.created_at)
+                .toLocaleString("sr-RS");
+
+            let actionHtml = "";
+
+            // POSEBAN PRIKAZ ZAHTEVA ZA RAČUN I KONOBARA
+
+            if (order.request_type === "racun" ||
+                order.request_type === "konobar") {
+
+                const requestTitle = order.request_type === "racun"
+                    ? "ZAHTEV ZA RAČUN"
+                    : "POZIV KONOBARU";
+
+                const requestDescription = order.request_type === "racun"
+                    ? "Gost traži račun."
+                    : "Gost traži konobara.";
+
+                if (currentPage === "active") {
+
+                    actionHtml = `
+                        <div class="order-buttons">
+
+                            <button class="accept"
+                                onclick="updateStatus('${escapeHtml(order.id)}', 'prihvaceno')">
+                                PRIHVATI
+                            </button>
+
+                            <button class="finish"
+                                onclick="updateStatus('${escapeHtml(order.id)}', 'zavrseno')">
+                                ZAVRŠENO
+                            </button>
+
+                        </div>
+                    `;
+
+                } else {
+
+                    actionHtml = `
+                        <div class="payment-row">
+
+                            <button class="completed-delete"
+                                onclick="deleteCompletedOrder('${escapeHtml(order.id)}')">
+                                OBRIŠI ZAHTEV
+                            </button>
+
+                        </div>
+                    `;
+
+                }
+
+                return `
+                    <div class="order waiter-request">
+
+                        <div class="waiter-badge">
+                            ${requestTitle}
+                        </div>
+
+                        <h3>Sto: ${escapeHtml(order.table_number)}</h3>
+
+                        <p>Vreme: ${escapeHtml(date)}</p>
+
+                        <p>${requestDescription}</p>
+
+                        <div class="status">
+                            Status: ${escapeHtml(order.status)}
+                        </div>
+
+                        ${actionHtml}
+
+                    </div>
+                `;
+            }
+
+            // STANDARDNA I PARTNERSKA PORUDŽBINA
+
             const items = Array.isArray(order.items)
                 ? order.items
                 : [];
@@ -755,11 +960,6 @@
                     × ${Number(item.quantity) || 0}
                 </p>
             `).join("");
-
-            const date = new Date(order.created_at)
-                .toLocaleString("sr-RS");
-
-            let actionHtml = "";
 
             // AKTIVNE PORUDŽBINE
 
@@ -823,7 +1023,7 @@
 
                 }
 
-                // PLAĆANJE I BRISANJE U ISTOM REDU
+                // PLAĆANJE I POJEDINAČNO BRISANJE U ISTOM REDU
 
                 actionHtml = `
                     <div class="payment-row">
@@ -907,7 +1107,7 @@
         await loadOrders();
     }
 
-    // OTVARANJE POTVRDE BRISANJA
+    // OTVARANJE POTVRDE POJEDINAČNOG BRISANJA
 
     function deleteCompletedOrder(id) {
         const order = allOrders.find(item =>
@@ -924,7 +1124,7 @@
             .classList.remove("hidden");
     }
 
-    // ZATVARANJE POTVRDE
+    // ZATVARANJE POTVRDE POJEDINAČNOG BRISANJA
 
     function closeDeleteModal() {
         orderToDelete = null;
@@ -933,7 +1133,7 @@
             .classList.add("hidden");
     }
 
-    // POTVRDA BRISANJA
+    // POTVRDA POJEDINAČNOG BRISANJA
 
     async function confirmDelete() {
         if (!orderToDelete) {
@@ -963,6 +1163,82 @@
         closeDeleteModal();
 
         await loadOrders();
+    }
+
+    // OTVARANJE POTVRDE ZA MASOVNO BRISANJE
+
+    function deleteAllCompletedOrders() {
+        const completedOrders = allOrders.filter(
+            order => order.status === "zavrseno"
+        );
+
+        if (completedOrders.length === 0) {
+            alert("Nema završenih porudžbina za brisanje.");
+            return;
+        }
+
+        document.getElementById("deleteAllModal")
+            .classList.remove("hidden");
+    }
+
+    // ZATVARANJE POTVRDE ZA MASOVNO BRISANJE
+
+    function closeDeleteAllModal() {
+        if (deletingAllOrders) {
+            return;
+        }
+
+        document.getElementById("deleteAllModal")
+            .classList.add("hidden");
+    }
+
+    // POTVRDA MASOVNOG BRISANJA
+
+    async function confirmDeleteAll() {
+        if (deletingAllOrders) {
+            return;
+        }
+
+        const completedOrders = allOrders.filter(
+            order => order.status === "zavrseno"
+        );
+
+        if (completedOrders.length === 0) {
+            closeDeleteAllModal();
+            alert("Nema završenih porudžbina za brisanje.");
+            return;
+        }
+
+        deletingAllOrders = true;
+
+        const button = document.getElementById(
+            "confirmDeleteAllButton"
+        );
+
+        button.disabled = true;
+        button.textContent = "BRISANJE...";
+
+        const { error } = await db
+            .from("orders")
+            .delete()
+            .eq("status", "zavrseno");
+
+        deletingAllOrders = false;
+
+        button.disabled = false;
+        button.textContent = "OBRIŠI SVE";
+
+        if (error) {
+            alert("Greška pri brisanju: " + error.message);
+            return;
+        }
+
+        document.getElementById("deleteAllModal")
+            .classList.add("hidden");
+
+        await loadOrders();
+
+        alert("Sve završene porudžbine su obrisane.");
     }
 
     // PDF / ŠTAMPA
