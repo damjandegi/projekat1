@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="sr">
 <head>
@@ -68,6 +69,32 @@ header.hide {
     width: 10%;
     height: 80%;
     object-fit: contain;
+}
+
+/* POZOVI KONOBARA DUGME */
+
+.waiter-button {
+    position: absolute;
+    right: clamp(12px, 3vw, 36px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 12px 17px;
+    border: 1px solid var(--gold);
+    border-radius: 9px;
+    background: rgba(229,184,121,.14);
+    color: var(--gold);
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(.65rem, 1vw, .85rem);
+    font-weight: 800;
+    letter-spacing: .5px;
+    cursor: pointer;
+    transition: .2s ease;
+    white-space: nowrap;
+}
+
+.waiter-button:hover {
+    background: var(--gold);
+    color: #211D22;
 }
 
 .hero-title {
@@ -478,6 +505,130 @@ footer {
     font-style: italic;
 }
 
+/* MODAL ZA POZIV KONOBARA */
+
+.waiter-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(5, 10, 20, .82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    visibility: hidden;
+    transition: .25s ease;
+}
+
+.waiter-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.waiter-box {
+    width: 100%;
+    max-width: 390px;
+    padding: 28px 24px;
+    border-radius: 16px;
+    border: 1px solid #3478bd;
+    background: linear-gradient(145deg, #172b49, #101b30);
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    text-align: center;
+    transform: translateY(15px);
+    transition: .25s ease;
+}
+
+.waiter-overlay.active .waiter-box {
+    transform: translateY(0);
+}
+
+.waiter-box h2 {
+    color: #a9d0ff;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+}
+
+.waiter-box p {
+    color: #d1e3fa;
+    font-size: .9rem;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.waiter-option {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    margin: 10px 0;
+    border: 1px solid #3988ed;
+    border-radius: 9px;
+    background: #24548d;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.waiter-option:hover {
+    background: #3478bd;
+}
+
+.waiter-option:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.waiter-cancel {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 9px;
+    background: transparent;
+    color: #c5d4e8;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.waiter-cancel:hover {
+    background: rgba(255,255,255,.08);
+}
+
+.waiter-feedback {
+    position: fixed;
+    top: 25px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    width: calc(100% - 40px);
+    max-width: 380px;
+    padding: 16px 20px;
+    border: 1px solid #3988ed;
+    border-radius: 10px;
+    background: #142747;
+    color: #c6e0ff;
+    text-align: center;
+    font-weight: 800;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    z-index: 100001;
+    opacity: 0;
+    visibility: hidden;
+    transition: .25s ease;
+}
+
+.waiter-feedback.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+
 @media (max-width: 700px) {
     .menu-section {
         width: 90%;
@@ -489,17 +640,16 @@ footer {
         row-gap: 1.5rem;
     }
 
-    /*.hero-title {
-        top: 65%;
-    }*/
-
     .logo {
         width: 25%;
     }
 
-    /*.hero-title h1 {
-        font-size: clamp(2.5rem, 9vw, 3.5rem);
-    }*/
+    .waiter-button {
+        right: 10px;
+        padding: 9px 10px;
+        font-size: .62rem;
+        letter-spacing: 0;
+    }
 
     .menu-overlay {
         padding: .7rem;
@@ -540,6 +690,7 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
 .partner-pin-overlay {
     display: none;
     position: fixed;
@@ -594,7 +745,8 @@ footer {
     color: #ff7777;
     font-size: 13px;
 }
-/* MANDem NOTIFIKACIJA */
+
+/* MANDEM NOTIFIKACIJA */
 
 .partner-notification {
     position: fixed;
@@ -631,6 +783,13 @@ footer {
 <section class="hero">
     <header>
         <img class="logo" src="logo.png" alt="Mandem Bar Logo">
+
+        <button
+            id="waiterButton"
+            class="waiter-button"
+            type="button">
+            POZOVI KONOBARA
+        </button>
     </header>
 
     <div class="hero-title">
@@ -731,6 +890,42 @@ footer {
     <span class="cart-total" id="cartTotal">0 RSD</span>
 </button>
 
+<!-- IZBOR ZAHTEVA ZA KONOBARA -->
+
+<div class="waiter-overlay" id="waiterOverlay">
+    <div class="waiter-box" role="dialog" aria-modal="true">
+
+        <h2>POMOĆ OSOBLJA</h2>
+
+        <p id="waiterDescription">
+            Šta vam je potrebno?
+        </p>
+
+        <button
+            class="waiter-option"
+            id="requestBillButton"
+            type="button">
+            RAČUN
+        </button>
+
+        <button
+            class="waiter-option"
+            id="requestWaiterButton"
+            type="button">
+            POZOVI KONOBARA
+        </button>
+
+        <button
+            class="waiter-cancel"
+            id="closeWaiterButton"
+            type="button">
+            OTKAŽI
+        </button>
+
+    </div>
+</div>
+
+<div class="waiter-feedback" id="waiterFeedback"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -877,6 +1072,145 @@ let partnerMode = false;
 let partnerPin = "";
 let partnerClickCount = 0;
 let partnerClickTimer = null;
+
+/* ZAHTEVI ZA KONOBARA */
+
+const waiterOverlay = document.getElementById("waiterOverlay");
+const waiterButton = document.getElementById("waiterButton");
+const waiterFeedback = document.getElementById("waiterFeedback");
+
+let sendingWaiterRequest = false;
+let waiterFeedbackTimer = null;
+
+/* OTVARANJE IZBORA ZAHTEVA */
+
+function openWaiterModal() {
+    if (!tableNumber) {
+        alert(
+            "Za ovu opciju morate otvoriti meni skeniranjem NFC kartice na stolu."
+        );
+        return;
+    }
+
+    waiterOverlay.classList.add("active");
+    document.body.classList.add("modal-open");
+}
+
+/* ZATVARANJE IZBORA ZAHTEVA */
+
+function closeWaiterModal() {
+    if (sendingWaiterRequest) {
+        return;
+    }
+
+    waiterOverlay.classList.remove("active");
+    document.body.classList.remove("modal-open");
+}
+
+/* SLANJE ZAHTEVA ZA RAČUN ILI KONOBARA */
+
+async function sendWaiterRequest(type) {
+    if (sendingWaiterRequest) {
+        return;
+    }
+
+    if (!tableNumber) {
+        alert(
+            "Za slanje zahteva morate otvoriti meni skeniranjem NFC kartice na stolu."
+        );
+        closeWaiterModal();
+        return;
+    }
+
+    if (type !== "racun" && type !== "konobar") {
+        return;
+    }
+
+    sendingWaiterRequest = true;
+
+    const billButton = document.getElementById("requestBillButton");
+    const waiterRequestButton = document.getElementById("requestWaiterButton");
+
+    billButton.disabled = true;
+    waiterRequestButton.disabled = true;
+
+    const selectedButton = type === "racun"
+        ? billButton
+        : waiterRequestButton;
+
+    const originalText = selectedButton.textContent;
+    selectedButton.textContent = "SLANJE...";
+
+    const { error } = await db
+        .from("orders")
+        .insert({
+            table_number: String(tableNumber),
+            items: [],
+            total: 0,
+            request_type: type,
+            status: "prihvaceno"
+        });
+
+    sendingWaiterRequest = false;
+
+    billButton.disabled = false;
+    waiterRequestButton.disabled = false;
+
+    billButton.textContent = "RAČUN";
+    waiterRequestButton.textContent = "POZOVI KONOBARA";
+
+    if (error) {
+        console.error("Greška pri slanju zahteva:", error);
+
+        alert(
+            "Zahtev nije poslat. Pokušajte ponovo.\n" +
+            error.message
+        );
+
+        return;
+    }
+
+    waiterOverlay.classList.remove("active");
+    document.body.classList.remove("modal-open");
+
+    const successMessage = type === "racun"
+        ? "ZAHTEV ZA RAČUN JE POSLAT"
+        : "KONOBAR JE POZVAN";
+
+    showWaiterFeedback(successMessage);
+}
+
+/* POTVRDA GOSTU */
+
+function showWaiterFeedback(text) {
+    waiterFeedback.textContent = text;
+    waiterFeedback.classList.add("active");
+
+    clearTimeout(waiterFeedbackTimer);
+
+    waiterFeedbackTimer = setTimeout(() => {
+        waiterFeedback.classList.remove("active");
+    }, 3500);
+}
+
+/* POVEZIVANJE DUGMADI ZAHTEVA */
+
+waiterButton.addEventListener("click", openWaiterModal);
+
+document.getElementById("closeWaiterButton")
+    .addEventListener("click", closeWaiterModal);
+
+document.getElementById("requestBillButton")
+    .addEventListener("click", () => sendWaiterRequest("racun"));
+
+document.getElementById("requestWaiterButton")
+    .addEventListener("click", () => sendWaiterRequest("konobar"));
+
+waiterOverlay.addEventListener("click", event => {
+    if (event.target === waiterOverlay) {
+        closeWaiterModal();
+    }
+});
 
 /* FORMATIRANJE CENA */
 
@@ -1120,7 +1454,6 @@ function openCart() {
 
     totalLine.append(totalLabel, totalValue);
     menuItems.appendChild(totalLine);
-
 
     /* POTVRDA PORUDŽBINE */
 
@@ -1470,7 +1803,6 @@ function showPartnerNotification(message) {
 }
 
 </script>
-
 
 <div id="partnerPinModal" class="partner-pin-overlay">
     <div class="partner-pin-box">
