@@ -37,11 +37,9 @@ body.modal-open {
 
 .hero {
     width: 100%;
-    min-height: 100vh;
-    background:
-        linear-gradient(rgba(0,0,0,.30), rgba(0,0,0,.40)),
-        url("mandembar.png") center / cover no-repeat;
-    color: white;
+    height: 25vh;
+    min-height: 600px;
+    background: var(--cream);
     position: relative;
 }
 
@@ -75,27 +73,18 @@ header.hide {
 .hero-title {
     position: absolute;
     left: 50%;
-    top: 68%;
+    top: 50%;
     transform: translate(-50%, -50%);
     width: 90%;
     text-align: center;
 }
 
-.hero-title p {
-    font-size: clamp(.9rem, 1.2vw, 1.2rem);
-    font-weight: 700;
-    font-style: italic;
-    letter-spacing: 5px;
-    text-transform: uppercase;
-    margin-bottom: 1%;
-}
-
 .hero-title h1 {
     font-family: 'Playfair Display', serif;
-    font-size: clamp(2.8rem, 4.5vw, 4.5rem);
+    font-size: clamp(2.8rem, 5vw, 5rem);
     font-weight: 800;
     font-style: italic;
-    text-shadow: 0 4px 15px rgba(0,0,0,.45);
+    color: var(--gold);
 }
 
 main {
@@ -500,17 +489,17 @@ footer {
         row-gap: 1.5rem;
     }
 
-    .hero-title {
+    /*.hero-title {
         top: 65%;
-    }
+    }*/
 
     .logo {
         width: 25%;
     }
 
-    .hero-title h1 {
+    /*.hero-title h1 {
         font-size: clamp(2.5rem, 9vw, 3.5rem);
-    }
+    }*/
 
     .menu-overlay {
         padding: .7rem;
@@ -645,8 +634,7 @@ footer {
     </header>
 
     <div class="hero-title">
-        <p>Dobro došli</p>
-        <h1>Digitalni meni</h1>
+        <h1>DIGITALNI MENI</h1>
     </div>
 </section>
 
@@ -749,6 +737,18 @@ footer {
 const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// AUTOMATSKO PREPOZNAVANJE BROJA STOLA PREKO NFC LINKA
+
+const tableParam = new URLSearchParams(window.location.search).get("sto");
+
+const tableNumber =
+    tableParam &&
+    /^\d+$/.test(tableParam) &&
+    Number.isSafeInteger(Number(tableParam)) &&
+    Number(tableParam) >= 1
+        ? tableParam
+        : null;
 
 const categories = [
     {
@@ -1121,22 +1121,6 @@ function openCart() {
     totalLine.append(totalLabel, totalValue);
     menuItems.appendChild(totalLine);
 
-    /* BROJ STOLA */
-
-    const fields = document.createElement("div");
-    fields.className = "order-fields";
-    fields.style.gridTemplateColumns = "1fr";
-
-    const tableInput = document.createElement("input");
-    tableInput.type = "number";
-    tableInput.id = "tableNumber";
-    tableInput.placeholder = "Unesite broj stola";
-    tableInput.min = "1";
-    tableInput.step = "1";
-    tableInput.required = true;
-
-    fields.appendChild(tableInput);
-    menuItems.appendChild(fields);
 
     /* POTVRDA PORUDŽBINE */
 
@@ -1196,16 +1180,10 @@ function deleteOrder() {
 /* SLANJE PORUDŽBINE */
 
 async function prepareOrder() {
-    const table = document
-        .getElementById("tableNumber")
-        ?.value.trim();
+    const table = tableNumber;
 
-    if (
-        !table ||
-        !Number.isInteger(Number(table)) ||
-        Number(table) < 1
-    ) {
-        alert("Molimo unesite ispravan broj stola.");
+    if (!table) {
+        alert("Za poručivanje morate otvoriti meni skeniranjem NFC kartice na stolu.");
         return;
     }
 
