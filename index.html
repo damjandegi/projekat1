@@ -848,7 +848,7 @@ footer {
 
             <a class="card" href="#" data-category="mdl">
                 <img src="limunada.png" alt="MDL">
-                <div class="card-name">Limunada</div>
+                <div class="card-name">MDL / Limunada</div>
             </a>
 
             <a class="card" href="#" data-category="cedjeni-sokovi">
@@ -977,231 +977,27 @@ footer {
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+
 const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// AUTOMATSKO PREPOZNAVANJE BROJA STOLA PREKO NFC LINKA
-
-const tableParam = new URLSearchParams(window.location.search).get("sto");
-
-const tableNumber =
-    tableParam &&
-    /^\d+$/.test(tableParam) &&
-    Number.isSafeInteger(Number(tableParam)) &&
-    Number(tableParam) >= 1
-        ? tableParam
-        : null;
-
-const categories = [
-    {
-        name: "Tople kafe",
-        category: "tople-kafe",
-        items: [
-            { name: "Espresso", price: 220 },
-            { name: "Espresso doppio", price: 280 },
-            { name: "Cappuccino", price: 290 },
-            { name: "Cappuccino XL", price: 340 },
-            { name: "Latte macchiato", price: 330 },
-            { name: "Ness classic", price: 280 },
-            { name: "Ness whipped", price: 320 },
-            { name: "Americano", price: 260 },
-            { name: "Flat white", price: 350 },
-            { name: "Mocha", price: 370 }
-        ]
-    },
-    {
-        name: "Čajevi",
-        category: "caj",
-        items: [
-            { name: "Tea mint", price: 230 },
-            { name: "Tea forest", price: 250 },
-            { name: "Tea chamomile", price: 230 },
-            { name: "Tea green", price: 250 },
-            { name: "Tea ginger", price: 270 },
-            { name: "Tea lemon", price: 240 }
-        ]
-    },
-    {
-        name: "Kafe sa alkoholom",
-        category: "kafe-sa-alkoholom",
-        items: [
-            { name: "Irish coffee", price: 490 },
-            { name: "Coffee baileys", price: 520 },
-            { name: "Coffee rum", price: 480 },
-            { name: "Coffee amaretto", price: 500 },
-            { name: "Mandem coffee", price: 550 }
-        ]
-    },
-    {
-        name: "Hladne kafe",
-        category: "hladne-kafe",
-        items: [
-            { name: "Ice espresso", price: 290 },
-            { name: "Ice latte", price: 340 },
-            { name: "Ice mocha", price: 390 },
-            { name: "Cold brew", price: 350 },
-            { name: "Vanilla ice coffee", price: 390 },
-            { name: "Caramel ice coffee", price: 410 }
-        ]
-    },
-    {
-        name: "Hladni čajevi",
-        category: "hladni-cajevi",
-        items: [
-            { name: "Ice tea peach", price: 290 },
-            { name: "Ice tea lemon", price: 290 },
-            { name: "Ice tea forest", price: 320 },
-            { name: "Ice tea mango", price: 330 },
-            { name: "Ice tea mint", price: 300 }
-        ]
-    },
-    {
-        name: "Frappei",
-        category: "frappei",
-        items: [
-            { name: "Frappe classic", price: 350 },
-            { name: "Frappe vanilla", price: 390 },
-            { name: "Frappe caramel", price: 420 },
-            { name: "Frappe chocolate", price: 420 },
-            { name: "Frappe hazelnut", price: 430 },
-            { name: "Frappe Oreo", price: 450 }
-        ]
-    },
-    {
-        name: "Freezeri",
-        category: "freezeri",
-        items: [
-            { name: "Freezer strawberry", price: 350 },
-            { name: "Freezer blue", price: 350 },
-            { name: "Freezer mango", price: 380 },
-            { name: "Freezer lemon", price: 330 },
-            { name: "Freezer tropical", price: 390 }
-        ]
-    },
-    {
-        name: "MDL",
-        category: "mdl",
-        items: [
-            { name: "MDL classic", price: 390 },
-            { name: "MDL vanilla", price: 420 },
-            { name: "MDL chocolate", price: 440 },
-            { name: "MDL caramel", price: 440 },
-            { name: "MDL strawberry", price: 420 }
-        ]
-    },
-    {
-        name: "Ceđeni sokovi",
-        category: "cedjeni-sokovi",
-        items: [
-            { name: "Orange fresh", price: 390 },
-            { name: "Lemon fresh", price: 350 },
-            { name: "Grapefruit fresh", price: 420 },
-            { name: "Mix fresh", price: 450 },
-            { name: "Carrot fresh", price: 390 }
-        ]
-    },
-    {
-        name: "Šejkovi",
-        category: "sejkovi",
-        items: [
-            { name: "Shake vanilla", price: 420 },
-            { name: "Shake chocolate", price: 440 },
-            { name: "Shake strawberry", price: 420 },
-            { name: "Shake banana", price: 430 },
-            { name: "Shake Oreo", price: 470 },
-            { name: "Shake pistachio", price: 490 }
-        ]
-    },
-    {
-        name: "Proteinski šejkovi",
-        category: "proteinski-sejkovi",
-        items: [
-            { name: "Protein vanilla", price: 490 },
-            { name: "Protein chocolate", price: 490 },
-            { name: "Protein banana", price: 510 },
-            { name: "Protein strawberry", price: 510 },
-            { name: "Protein mix", price: 550 }
-        ]
-    },
-    {
-        name: "Bezalkoholna pića",
-        category: "bezalkoholna-pica",
-        items: [
-            { name: "Coca-Cola 0.25", price: 260 },
-            { name: "Coca-Cola Zero", price: 260 },
-            { name: "Fanta", price: 260 },
-            { name: "Sprite", price: 260 },
-            { name: "Schweppes", price: 280 },
-            { name: "Tonic", price: 280 },
-            { name: "Next", price: 270 },
-            { name: "Kisela voda", price: 190 },
-            { name: "Negazirana voda", price: 190 },
-            { name: "Limunada", price: 320 }
-        ]
-    },
-    {
-        name: "Kokteli",
-        category: "kokteli",
-        items: [
-            { name: "Mojito", price: 690 },
-            { name: "Aperol Spritz", price: 750 },
-            { name: "Hugo", price: 720 },
-            { name: "Cuba Libre", price: 680 },
-            { name: "Blue Lagoon", price: 690 },
-            { name: "Gin Tonic", price: 700 },
-            { name: "Pina Colada", price: 750 },
-            { name: "Sex on the Beach", price: 720 }
-        ]
-    },
-    {
-        name: "Pivo",
-        category: "pivo",
-        items: [
-            { name: "Jelen 0.33", price: 320 },
-            { name: "Jelen 0.5", price: 370 },
-            { name: "Lav 0.33", price: 320 },
-            { name: "Lav 0.5", price: 370 },
-            { name: "Heineken 0.25", price: 390 },
-            { name: "Heineken 0.4", price: 450 },
-            { name: "Zaječarsko 0.5", price: 370 }
-        ]
-    },
-    {
-        name: "Dezerti",
-        category: "dezerti",
-        items: [
-            { name: "Cheesecake", price: 450 },
-            { name: "Brownie", price: 420 },
-            { name: "Pancake choco", price: 390 },
-            { name: "Pancake Oreo", price: 450 },
-            { name: "Tiramisu", price: 490 },
-            { name: "Chocolate cake", price: 470 },
-            { name: "Waffle", price: 430 },
-            { name: "Mandem dessert", price: 550 }
-        ]
-    }
-];
+// GOST PRISTUPA MENIJU ISKLJUČIVO PREKO QR/NFC TOKENA
+const tableToken = new URLSearchParams(window.location.search).get("token");
+const validToken = typeof tableToken === "string" &&
+    /^[0-9a-fA-F]{64}$/.test(tableToken);
 
 const cart = {};
+let menuRows = [];
+let activeCategory = null;
+let currentView = "category";
+let sendingOrder = false;
 
 const menuOverlay = document.getElementById("menuOverlay");
 const menuTitle = document.getElementById("menuTitle");
 const menuItems = document.getElementById("menuItems");
 const menuNote = document.getElementById("menuNote");
 const cartBar = document.getElementById("cartBar");
-
-let activeCategory = null;
-let currentView = "category";
-
-/* PARTNER REŽIM */
-
-let partnerMode = false;
-let partnerPin = "";
-let partnerClickCount = 0;
-let partnerClickTimer = null;
-
-/* ZAHTEVI ZA KONOBARA */
 
 const waiterOverlay = document.getElementById("waiterOverlay");
 const waiterButton = document.getElementById("waiterButton");
@@ -1210,180 +1006,104 @@ const waiterFeedback = document.getElementById("waiterFeedback");
 let sendingWaiterRequest = false;
 let waiterFeedbackTimer = null;
 
-/* OTVARANJE IZBORA ZAHTEVA */
+// PARTNER REŽIM
+let partnerMode = false;
+let partnerPin = "";
+let partnerClickCount = 0;
+let partnerClickTimer = null;
 
-function openWaiterModal() {
-    if (!tableNumber) {
-        alert(
-            "Za ovu opciju morate otvoriti meni skeniranjem NFC kartice na stolu."
-        );
-        return;
-    }
-
-    waiterOverlay.classList.add("active");
-    document.body.classList.add("modal-open");
-}
-
-/* ZATVARANJE IZBORA ZAHTEVA */
-
-function closeWaiterModal() {
-    if (sendingWaiterRequest) {
-        return;
-    }
-
-    waiterOverlay.classList.remove("active");
-    document.body.classList.remove("modal-open");
-}
-
-/* SLANJE ZAHTEVA ZA RAČUN ILI KONOBARA */
-
-async function sendWaiterRequest(type) {
-    if (sendingWaiterRequest) {
-        return;
-    }
-
-    if (!tableNumber) {
-        alert(
-            "Za slanje zahteva morate otvoriti meni skeniranjem NFC kartice na stolu."
-        );
-        closeWaiterModal();
-        return;
-    }
-
-    if (type !== "racun" && type !== "konobar") {
-        return;
-    }
-
-    sendingWaiterRequest = true;
-
-    const billButton = document.getElementById("requestBillButton");
-    const waiterRequestButton = document.getElementById("requestWaiterButton");
-
-    billButton.disabled = true;
-    waiterRequestButton.disabled = true;
-
-    const selectedButton = type === "racun"
-        ? billButton
-        : waiterRequestButton;
-
-    const originalText = selectedButton.textContent;
-    selectedButton.textContent = "SLANJE...";
-
-    const { error } = await db
-        .from("orders")
-        .insert({
-            table_number: String(tableNumber),
-            items: [],
-            total: 0,
-            request_type: type,
-            status: "prihvaceno"
-        });
-
-    sendingWaiterRequest = false;
-
-    billButton.disabled = false;
-    waiterRequestButton.disabled = false;
-
-    billButton.textContent = "RAČUN";
-    waiterRequestButton.textContent = "POZOVI KONOBARA";
-
-    if (error) {
-        console.error("Greška pri slanju zahteva:", error);
-
-        alert(
-            "Zahtev nije poslat. Pokušajte ponovo.\n" +
-            error.message
-        );
-
-        return;
-    }
-
-    waiterOverlay.classList.remove("active");
-    document.body.classList.remove("modal-open");
-
-    const successMessage = type === "racun"
-        ? "ZAHTEV ZA RAČUN JE POSLAT"
-        : "KONOBAR JE POZVAN";
-
-    showWaiterFeedback(successMessage);
-}
-
-/* POTVRDA GOSTU */
-
-function showWaiterFeedback(text) {
-    waiterFeedback.textContent = text;
-    waiterFeedback.classList.add("active");
-
-    clearTimeout(waiterFeedbackTimer);
-
-    waiterFeedbackTimer = setTimeout(() => {
-        waiterFeedback.classList.remove("active");
-    }, 3500);
-}
-
-/* POVEZIVANJE DUGMADI ZAHTEVA */
-
-waiterButton.addEventListener("click", openWaiterModal);
-
-document.getElementById("closeWaiterButton")
-    .addEventListener("click", closeWaiterModal);
-
-document.getElementById("requestBillButton")
-    .addEventListener("click", () => sendWaiterRequest("racun"));
-
-document.getElementById("requestWaiterButton")
-    .addEventListener("click", () => sendWaiterRequest("konobar"));
-
-waiterOverlay.addEventListener("click", event => {
-    if (event.target === waiterOverlay) {
-        closeWaiterModal();
-    }
-});
-
-/* FORMATIRANJE CENA */
-
+// POMOĆNE FUNKCIJE
 function formatPrice(price) {
     return Number(price).toLocaleString("sr-RS") + " RSD";
 }
 
 function getCartTotal() {
     return Object.values(cart).reduce(
-        (total, item) => total + item.price * item.quantity,
-        0
+        (sum, item) => sum + item.price * item.quantity, 0
     );
 }
 
 function getCartCount() {
     return Object.values(cart).reduce(
-        (total, item) => total + item.quantity,
-        0
+        (sum, item) => sum + item.quantity, 0
     );
 }
 
-/* OTVARANJE KATEGORIJE */
+function showMessage(message) {
+    alert(message);
+}
 
-function openCategory(categoryName) {
-    const category = categories.find(
-        item => item.category === categoryName
-    );
-
-    if (!category) return;
-
-    activeCategory = category;
-    currentView = "category";
-
-    menuTitle.textContent = category.name;
-    menuItems.innerHTML = "";
-
-    if (menuNote) {
-        menuNote.textContent = category.items.length
-            ? "Izaberite količinu željenih artikala."
-            : "";
+// UČITAVANJE MENIJA DIREKTNO IZ SUPABASE-A
+async function loadGuestMenu() {
+    if (!validToken) {
+        menuNote.textContent =
+            "Za poručivanje skenirajte QR kod ili NFC oznaku na stolu.";
+        return;
     }
 
-    category.items.forEach(item => {
-        const itemKey = category.category + "-" + item.name;
-        const quantity = cart[itemKey]?.quantity || 0;
+    menuNote.textContent = "Učitavanje menija...";
+
+    const { data, error } = await db.rpc("get_guest_menu", {
+        p_token: tableToken
+    });
+
+    if (error) {
+        console.error("Greška pri učitavanju menija:", error);
+        menuNote.textContent =
+            "Meni trenutno nije dostupan. Proverite QR/NFC kod.";
+        return;
+    }
+
+    menuRows = Array.isArray(data) ? data : [];
+
+    menuNote.textContent = menuRows.length
+        ? "Izaberite količinu željenih artikala."
+        : "Trenutno nema dostupnih artikala.";
+
+    // Sakrij kategorije koje nemaju dostupne artikle
+    document.querySelectorAll(".card[data-category]").forEach(card => {
+        const exists = menuRows.some(
+            item => item.category === card.dataset.category
+        );
+        card.style.display = exists ? "" : "none";
+    });
+}
+
+// OTVARANJE KATEGORIJE
+function openCategory(categorySlug) {
+    if (!validToken) {
+        showMessage(
+            "Za korišćenje menija skenirajte QR kod ili NFC oznaku na stolu."
+        );
+        return;
+    }
+
+    const card = document.querySelector(
+        `.card[data-category="${categorySlug}"]`
+    );
+
+    const categoryItems = menuRows.filter(
+        item => item.category === categorySlug
+    );
+
+    if (!categoryItems.length) {
+        showMessage("U ovoj kategoriji trenutno nema dostupnih artikala.");
+        return;
+    }
+
+    activeCategory = {
+        category: categorySlug,
+        name: card?.querySelector(".card-name")?.textContent.trim() || "Meni"
+    };
+
+    currentView = "category";
+    menuTitle.textContent = activeCategory.name;
+    menuItems.innerHTML = "";
+
+    menuNote.textContent = "Izaberite količinu željenih artikala.";
+
+    categoryItems.forEach(item => {
+        const quantity = cart[item.id]?.quantity || 0;
 
         const row = document.createElement("div");
         row.className = "menu-item";
@@ -1408,10 +1128,7 @@ function openCategory(categoryName) {
         minus.type = "button";
         minus.textContent = "−";
         minus.setAttribute("aria-label", "Smanji količinu");
-
-        minus.addEventListener("click", () => {
-            changeQuantity(category, item, -1);
-        });
+        minus.addEventListener("click", () => changeQuantity(item, -1));
 
         const count = document.createElement("span");
         count.className = "quantity-number";
@@ -1421,14 +1138,10 @@ function openCategory(categoryName) {
         plus.type = "button";
         plus.textContent = "+";
         plus.setAttribute("aria-label", "Povećaj količinu");
-
-        plus.addEventListener("click", () => {
-            changeQuantity(category, item, 1);
-        });
+        plus.addEventListener("click", () => changeQuantity(item, 1));
 
         controls.append(minus, count, plus);
         row.append(info, controls);
-
         menuItems.appendChild(row);
     });
 
@@ -1436,23 +1149,28 @@ function openCategory(categoryName) {
     document.body.classList.add("modal-open");
 }
 
-/* PROMENA KOLIČINE */
-
-function changeQuantity(category, item, change) {
-    const itemKey = category.category + "-" + item.name;
-
-    if (!cart[itemKey]) {
-        cart[itemKey] = {
+// PROMENA KOLIČINE
+function changeQuantity(item, change) {
+    if (!cart[item.id]) {
+        cart[item.id] = {
+            id: item.id,
             name: item.name,
-            price: item.price,
+            price: Number(item.price),
             quantity: 0
         };
     }
 
-    cart[itemKey].quantity += change;
+    const next = cart[item.id].quantity + change;
 
-    if (cart[itemKey].quantity <= 0) {
-        delete cart[itemKey];
+    if (next > 99) {
+        showMessage("Maksimalna količina jednog artikla je 99.");
+        return;
+    }
+
+    cart[item.id].quantity = next;
+
+    if (next <= 0) {
+        delete cart[item.id];
     }
 
     updateCartBar();
@@ -1462,305 +1180,250 @@ function changeQuantity(category, item, change) {
     }
 }
 
-/* AŽURIRANJE KORPE */
-
+// KORPA
 function updateCartBar() {
-    if (!cartBar) return;
-
     const count = getCartCount();
     const total = getCartTotal();
 
-    const countElement = document.getElementById("cartCount");
-    const totalElement = document.getElementById("cartTotal");
+    document.getElementById("cartCount").textContent =
+        count + (count === 1 ? " artikal" : " artikala");
 
-    if (countElement) {
-        countElement.textContent =
-            count + (count === 1 ? " artikal" : " artikala");
-    }
-
-    if (totalElement) {
-        totalElement.textContent = formatPrice(total);
-    }
+    document.getElementById("cartTotal").textContent =
+        formatPrice(total);
 
     cartBar.classList.toggle("visible", count > 0);
 }
 
-/* ZATVARANJE MENIJA */
-
-function closeMenu() {
-    menuOverlay.classList.remove("active");
-    document.body.classList.remove("modal-open");
-
-    activeCategory = null;
-    currentView = "category";
-
-    if (menuNote) {
-        menuNote.textContent =
-            "Izaberite količinu željenih artikala.";
-    }
-}
-
-/* POVRATAK */
-
-function goBack() {
-
-    // Ako je korisnik na ekranu potvrde porudžbine
-    if (currentView === "confirmation") {
-
-        Object.keys(cart).forEach(key => delete cart[key]);
-
-        updateCartBar();
-        closeMenu();
-
-        return;
-    }
-
-    // Ako je korisnik u korpi
-    if (currentView === "cart") {
-        if (activeCategory) {
-            openCategory(activeCategory.category);
-        } else {
-            closeMenu();
-        }
-    } else {
-        closeMenu();
-    }
-}
-
-/* OTVARANJE KORPE */
-
 function openCart() {
     currentView = "cart";
-
     menuTitle.textContent = "Vaša korpa";
     menuItems.innerHTML = "";
 
-    if (menuNote) {
-        menuNote.textContent = "Proverite porudžbinu pre potvrde.";
-    }
+    menuNote.textContent = "Proverite porudžbinu pre potvrde.";
 
     const entries = Object.values(cart);
 
-    if (entries.length === 0) {
+    if (!entries.length) {
         const empty = document.createElement("div");
         empty.className = "empty-cart";
         empty.textContent = "Vaša korpa je trenutno prazna.";
-
         menuItems.appendChild(empty);
+    } else {
+        const content = document.createElement("div");
+        content.className = "cart-content";
 
-        menuOverlay.classList.add("active");
-        document.body.classList.add("modal-open");
-        return;
+        entries.forEach(item => {
+            const line = document.createElement("div");
+            line.className = "cart-line";
+
+            const info = document.createElement("div");
+
+            const name = document.createElement("div");
+            name.className = "cart-line-name";
+            name.textContent = item.name;
+
+            const detail = document.createElement("div");
+            detail.className = "cart-line-detail";
+            detail.textContent =
+                item.quantity + " × " + formatPrice(item.price);
+
+            info.append(name, detail);
+
+            const price = document.createElement("span");
+            price.className = "cart-line-price";
+            price.textContent =
+                formatPrice(item.price * item.quantity);
+
+            line.append(info, price);
+            content.appendChild(line);
+        });
+
+        menuItems.appendChild(content);
+
+        const totalLine = document.createElement("div");
+        totalLine.className = "cart-total-line";
+
+        const label = document.createElement("span");
+        label.textContent = "UKUPNO";
+
+        const total = document.createElement("span");
+        total.textContent = formatPrice(getCartTotal());
+
+        totalLine.append(label, total);
+        menuItems.appendChild(totalLine);
+
+        const orderButton = document.createElement("button");
+        orderButton.type = "button";
+        orderButton.className = "order-button";
+        orderButton.textContent = "Potvrdi porudžbinu";
+        orderButton.addEventListener("click", () => {
+            prepareOrder(orderButton);
+        });
+
+        menuItems.appendChild(orderButton);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Obriši porudžbinu";
+        deleteButton.style.cssText =
+            "width:100%;padding:1rem;margin-top:.7rem;" +
+            "border:1px solid #c46b6b;border-radius:10px;" +
+            "background:transparent;color:#e58b8b;" +
+            "font-family:'DM Sans',sans-serif;font-weight:800;" +
+            "font-size:1rem;cursor:pointer;";
+
+        deleteButton.addEventListener("click", deleteOrder);
+        menuItems.appendChild(deleteButton);
     }
-
-    const cartContent = document.createElement("div");
-    cartContent.className = "cart-content";
-
-    entries.forEach(item => {
-        const line = document.createElement("div");
-        line.className = "cart-line";
-
-        const info = document.createElement("div");
-
-        const name = document.createElement("div");
-        name.className = "cart-line-name";
-        name.textContent = item.name;
-
-        const detail = document.createElement("div");
-        detail.className = "cart-line-detail";
-        detail.textContent =
-            item.quantity + " × " + formatPrice(item.price);
-
-        info.append(name, detail);
-
-        const price = document.createElement("span");
-        price.className = "cart-line-price";
-        price.textContent =
-            formatPrice(item.price * item.quantity);
-
-        line.append(info, price);
-        cartContent.appendChild(line);
-    });
-
-    menuItems.appendChild(cartContent);
-
-    const totalLine = document.createElement("div");
-    totalLine.className = "cart-total-line";
-
-    const totalLabel = document.createElement("span");
-    totalLabel.textContent = "UKUPNO";
-
-    const totalValue = document.createElement("span");
-    totalValue.textContent = formatPrice(getCartTotal());
-
-    totalLine.append(totalLabel, totalValue);
-    menuItems.appendChild(totalLine);
-
-    /* POTVRDA PORUDŽBINE */
-
-    const orderButton = document.createElement("button");
-    orderButton.type = "button";
-    orderButton.className = "order-button";
-    orderButton.textContent = "Potvrdi porudžbinu";
-    orderButton.addEventListener("click", prepareOrder);
-
-    menuItems.appendChild(orderButton);
-
-    /* BRISANJE KORPE */
-
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.textContent = "Obriši porudžbinu";
-
-    deleteButton.style.width = "100%";
-    deleteButton.style.padding = "1rem";
-    deleteButton.style.marginTop = ".7rem";
-    deleteButton.style.border = "1px solid #c46b6b";
-    deleteButton.style.borderRadius = "10px";
-    deleteButton.style.background = "transparent";
-    deleteButton.style.color = "#e58b8b";
-    deleteButton.style.fontFamily = "'DM Sans', sans-serif";
-    deleteButton.style.fontWeight = "800";
-    deleteButton.style.fontSize = "1rem";
-    deleteButton.style.cursor = "pointer";
-
-    deleteButton.addEventListener("click", deleteOrder);
-
-    menuItems.appendChild(deleteButton);
 
     menuOverlay.classList.add("active");
     document.body.classList.add("modal-open");
 }
 
-/* BRISANJE KORPE */
-
 function deleteOrder() {
-    Object.keys(cart).forEach(key => {
-        delete cart[key];
-    });
-
+    Object.keys(cart).forEach(key => delete cart[key]);
     updateCartBar();
 
     menuTitle.textContent = "Vaša korpa";
-    menuItems.innerHTML = `
-        <div class="empty-cart">
-            Porudžbina je obrisana.
-        </div>
-    `;
+    menuItems.innerHTML =
+        '<div class="empty-cart">Porudžbina je obrisana.</div>';
 
     menuNote.textContent = "";
 }
 
-/* SLANJE PORUDŽBINE */
+// PRE SLANJA OSVEŽI CENE SA SERVERA
+async function refreshCartPrices() {
+    const { data, error } = await db.rpc("get_guest_menu", {
+        p_token: tableToken
+    });
 
-async function prepareOrder() {
-    const table = tableNumber;
+    if (error) throw error;
 
-    if (!table) {
-        alert("Za poručivanje morate otvoriti meni skeniranjem NFC kartice na stolu.");
-        return;
-    }
+    const freshRows = Array.isArray(data) ? data : [];
+    const byId = new Map(freshRows.map(item => [item.id, item]));
 
-    const entries = Object.values(cart);
+    for (const id of Object.keys(cart)) {
+        const fresh = byId.get(id);
 
-    if (!entries.length) {
-        alert("Vaša korpa je prazna.");
-        return;
-    }
-
-    const order = {
-        table_number: Number(table),
-
-        items: entries.map(item => ({
-            name: item.name,
-            quantity: item.quantity,
-            unit_price: item.price,
-            subtotal: item.price * item.quantity
-        })),
-
-        total: getCartTotal(),
-        currency: "RSD"
-    };
-
-    let error = null;
-
-    /* PARTNER PORUDŽBINA */
-
-    if (partnerMode) {
-        const { data, error: partnerError } =
-            await db.functions.invoke("create-partner-order", {
-                body: {
-                    action: "order",
-                    pin: partnerPin,
-                    table_number: table,
-                    items: order.items
-                }
-            });
-
-        error = partnerError;
-
-        if (!error && !data?.success) {
-            error = new Error(
-                data?.error || "Partner porudžbina nije poslata."
+        if (!fresh) {
+            throw new Error(
+                "Artikal " + cart[id].name +
+                " više nije dostupan. Uklonite ga iz korpe."
             );
         }
 
-    } else {
-        /* OBIČNA PORUDŽBINA */
-
-        const result = await db
-            .from("orders")
-            .insert({
-                table_number: String(table),
-                items: order.items,
-                total: order.total
-            });
-
-        error = result.error;
+        cart[id].price = Number(fresh.price);
+        cart[id].name = fresh.name;
     }
 
-    if (error) {
-        console.error("Greška pri slanju porudžbine:", error);
+    menuRows = freshRows;
+}
 
-        alert(
-            "Porudžbina nije poslata. Pokušajte ponovo.\n" +
-            error.message
-        );
+// SLANJE PORUDŽBINE
+async function prepareOrder(button) {
+    if (sendingOrder) return;
 
+    if (!validToken) {
+        showMessage("Skenirajte QR/NFC kod na stolu.");
         return;
     }
 
-    /* PARTNER REŽIM SE GASI NAKON USPEŠNOG SLANJA */
-
-    partnerMode = false;
-    partnerPin = "";
-
-    /* PRIKAZ POTVRDE */
-
-    currentView = "confirmation";
-    menuTitle.textContent = "Porudžbina je spremna";
-    menuItems.innerHTML = "";
-
-    if (menuNote) {
-        menuNote.textContent = "";
+    if (!getCartCount()) {
+        showMessage("Vaša korpa je prazna.");
+        return;
     }
+
+    sendingOrder = true;
+    button.disabled = true;
+    button.textContent = "SLANJE...";
+
+    try {
+        await refreshCartPrices();
+
+        const entries = Object.values(cart);
+
+        const orderItems = entries.map(item => ({
+            id: item.id,
+            quantity: item.quantity
+        }));
+
+        const total = getCartTotal();
+        let orderId = null;
+
+        if (partnerMode) {
+            const { data, error } = await db.functions.invoke(
+                "create-partner-order",
+                {
+                    body: {
+                        action: "order",
+                        pin: partnerPin,
+                        token: tableToken,
+                        items: orderItems
+                    }
+                }
+            );
+
+            if (error) throw error;
+            if (!data?.success) {
+                throw new Error(
+                    data?.error || "Partner porudžbina nije poslata."
+                );
+            }
+
+            orderId = data.order_id;
+        } else {
+            const { data, error } = await db.rpc("create_guest_order", {
+                p_token: tableToken,
+                p_items: orderItems
+            });
+
+            if (error) throw error;
+            orderId = data;
+        }
+
+        if (!orderId) {
+            throw new Error("Nije dobijena potvrda porudžbine.");
+        }
+
+        partnerMode = false;
+        partnerPin = "";
+
+        showOrderConfirmation(entries, total);
+
+    } catch (error) {
+        console.error("Greška pri slanju porudžbine:", error);
+        showMessage(
+            "Porudžbina nije poslata.\n" +
+            (error.message || "Pokušajte ponovo.")
+        );
+
+        button.disabled = false;
+        button.textContent = "Potvrdi porudžbinu";
+    } finally {
+        sendingOrder = false;
+    }
+}
+
+// POTVRDA PORUDŽBINE
+function showOrderConfirmation(entries, total) {
+    currentView = "confirmation";
+    menuTitle.textContent = "Porudžbina je poslata";
+    menuItems.innerHTML = "";
+    menuNote.textContent = "";
 
     const message = document.createElement("div");
     message.className = "empty-cart";
     message.style.lineHeight = "2";
     message.style.color = "var(--gold)";
-
     message.textContent =
-        "Porudžbina za sto " + table +
-        " iznosi " + formatPrice(order.total) +
-        ". Hvala na porudžbini!";
+        "Vaša porudžbina je uspešno poslata osoblju. Hvala!";
 
     menuItems.appendChild(message);
 
     const details = document.createElement("div");
     details.className = "cart-content";
 
-    order.items.forEach(item => {
+    entries.forEach(item => {
         const line = document.createElement("div");
         line.className = "cart-line";
 
@@ -1770,7 +1433,8 @@ async function prepareOrder() {
 
         const price = document.createElement("span");
         price.className = "cart-line-price";
-        price.textContent = formatPrice(item.subtotal);
+        price.textContent =
+            formatPrice(item.price * item.quantity);
 
         line.append(name, price);
         details.appendChild(line);
@@ -1784,10 +1448,10 @@ async function prepareOrder() {
     const label = document.createElement("span");
     label.textContent = "UKUPNO";
 
-    const total = document.createElement("span");
-    total.textContent = formatPrice(order.total);
+    const totalValue = document.createElement("span");
+    totalValue.textContent = formatPrice(total);
 
-    totalLine.append(label, total);
+    totalLine.append(label, totalValue);
     menuItems.appendChild(totalLine);
 
     const finish = document.createElement("button");
@@ -1797,7 +1461,6 @@ async function prepareOrder() {
 
     finish.addEventListener("click", () => {
         Object.keys(cart).forEach(key => delete cart[key]);
-
         updateCartBar();
         closeMenu();
     });
@@ -1805,14 +1468,122 @@ async function prepareOrder() {
     menuItems.appendChild(finish);
 }
 
-/* TROSTRUKI KLIK NA MANDEM BAR */
+// ZATVARANJE MENIJA I POVRATAK
+function closeMenu() {
+    menuOverlay.classList.remove("active");
+    document.body.classList.remove("modal-open");
 
+    activeCategory = null;
+    currentView = "category";
+}
+
+function goBack() {
+    if (currentView === "confirmation") {
+        Object.keys(cart).forEach(key => delete cart[key]);
+        updateCartBar();
+        closeMenu();
+        return;
+    }
+
+    if (currentView === "cart" && activeCategory) {
+        openCategory(activeCategory.category);
+        return;
+    }
+
+    closeMenu();
+}
+
+// ZAHTEVI ZA KONOBARA I RAČUN
+function openWaiterModal() {
+    if (!validToken) {
+        showMessage("Skenirajte QR/NFC kod na stolu.");
+        return;
+    }
+
+    waiterOverlay.classList.add("active");
+    document.body.classList.add("modal-open");
+}
+
+function closeWaiterModal() {
+    if (sendingWaiterRequest) return;
+
+    waiterOverlay.classList.remove("active");
+    document.body.classList.remove("modal-open");
+}
+
+async function sendWaiterRequest(type) {
+    if (sendingWaiterRequest) return;
+
+    if (!validToken) {
+        showMessage("Skenirajte QR/NFC kod na stolu.");
+        return;
+    }
+
+    if (!["racun", "konobar"].includes(type)) return;
+
+    sendingWaiterRequest = true;
+
+    const billButton = document.getElementById("requestBillButton");
+    const waiterRequestButton =
+        document.getElementById("requestWaiterButton");
+
+    billButton.disabled = true;
+    waiterRequestButton.disabled = true;
+
+    const selectedButton =
+        type === "racun" ? billButton : waiterRequestButton;
+
+    selectedButton.textContent = "SLANJE...";
+
+    try {
+        const { error } = await db.rpc("create_guest_request", {
+            p_token: tableToken,
+            p_request_type: type
+        });
+
+        if (error) throw error;
+
+        waiterOverlay.classList.remove("active");
+        document.body.classList.remove("modal-open");
+
+        showWaiterFeedback(
+            type === "racun"
+                ? "ZAHTEV ZA RAČUN JE POSLAT"
+                : "KONOBAR JE POZVAN"
+        );
+
+    } catch (error) {
+        console.error("Greška pri slanju zahteva:", error);
+        showMessage(
+            "Zahtev nije poslat.\n" +
+            (error.message || "Pokušajte ponovo.")
+        );
+    } finally {
+        sendingWaiterRequest = false;
+        billButton.disabled = false;
+        waiterRequestButton.disabled = false;
+        billButton.textContent = "RAČUN";
+        waiterRequestButton.textContent = "POZOVI KONOBARA";
+    }
+}
+
+function showWaiterFeedback(message) {
+    waiterFeedback.textContent = message;
+    waiterFeedback.classList.add("active");
+
+    clearTimeout(waiterFeedbackTimer);
+
+    waiterFeedbackTimer = setTimeout(() => {
+        waiterFeedback.classList.remove("active");
+    }, 3500);
+}
+
+// PARTNER REŽIM — TROSTRUKI KLIK NA MANDEM BAR
 const partnerTrigger = document.getElementById("partnerTrigger");
 
 if (partnerTrigger) {
     partnerTrigger.addEventListener("click", () => {
         partnerClickCount++;
-
         clearTimeout(partnerClickTimer);
 
         if (partnerClickCount >= 3) {
@@ -1822,19 +1593,14 @@ if (partnerTrigger) {
             const input = document.getElementById("partnerPinInput");
             const error = document.getElementById("partnerPinError");
 
-            if (modal) {
-                modal.classList.add("active");
-            }
+            modal?.classList.add("active");
 
             if (input) {
                 input.value = "";
                 input.focus();
             }
 
-            if (error) {
-                error.textContent = "";
-            }
-
+            if (error) error.textContent = "";
             return;
         }
 
@@ -1844,28 +1610,29 @@ if (partnerTrigger) {
     });
 }
 
-/* ZATVARANJE PIN PROZORA */
-
 function closePartnerPin() {
-    const modal = document.getElementById("partnerPinModal");
+    document.getElementById("partnerPinModal")?.classList.remove("active");
+
     const input = document.getElementById("partnerPinInput");
     const error = document.getElementById("partnerPinError");
 
-    if (modal) modal.classList.remove("active");
     if (input) input.value = "";
     if (error) error.textContent = "";
 }
 
-/* PROVERA PIN-A NA SERVERU */
-
 async function activatePartnerMode() {
     const input = document.getElementById("partnerPinInput");
     const errorMessage = document.getElementById("partnerPinError");
-
     const pin = input?.value.trim();
 
     if (!pin) {
         errorMessage.textContent = "Unesi PIN.";
+        return;
+    }
+
+    if (!validToken) {
+        errorMessage.textContent =
+            "Partner porudžbina zahteva važeći QR/NFC token stola.";
         return;
     }
 
@@ -1891,49 +1658,14 @@ async function activatePartnerMode() {
     partnerMode = true;
 
     closePartnerPin();
-
     showPartnerNotification("PARTNER REŽIM JE AKTIVIRAN");
 }
 
-/* POVEZIVANJE KARTICA */
-
-document.querySelectorAll(".card[data-category]").forEach(card => {
-    card.addEventListener("click", event => {
-        event.preventDefault();
-
-        const categoryName = card.dataset.category;
-        openCategory(categoryName);
-    });
-});
-
-/* DUGME NAZAD */
-
-const backButton = document.getElementById("backButton");
-
-if (backButton) {
-    backButton.addEventListener("click", goBack);
-}
-
-/* KLIK NA POZADINU ZATVARA MENI */
-
-menuOverlay.addEventListener("click", event => {
-    if (event.target === menuOverlay) {
-        closeMenu();
-    }
-});
-
-/* DUGME KORPE */
-
-if (cartBar) {
-    cartBar.addEventListener("click", openCart);
-}
-
-/* POČETNO STANJE */
-
-updateCartBar();
-
 function showPartnerNotification(message) {
-    const notification = document.getElementById("partnerNotification");
+    const notification =
+        document.getElementById("partnerNotification");
+
+    if (!notification) return;
 
     notification.textContent = message;
     notification.classList.add("active");
@@ -1942,6 +1674,43 @@ function showPartnerNotification(message) {
         notification.classList.remove("active");
     }, 3000);
 }
+
+// POVEZIVANJE KONTROLA
+waiterButton.addEventListener("click", openWaiterModal);
+
+document.getElementById("closeWaiterButton")
+    .addEventListener("click", closeWaiterModal);
+
+document.getElementById("requestBillButton")
+    .addEventListener("click", () => sendWaiterRequest("racun"));
+
+document.getElementById("requestWaiterButton")
+    .addEventListener("click", () => sendWaiterRequest("konobar"));
+
+waiterOverlay.addEventListener("click", event => {
+    if (event.target === waiterOverlay) closeWaiterModal();
+});
+
+document.querySelectorAll(".card[data-category]").forEach(card => {
+    card.addEventListener("click", event => {
+        event.preventDefault();
+        openCategory(card.dataset.category);
+    });
+});
+
+document.getElementById("backButton")
+    .addEventListener("click", goBack);
+
+menuOverlay.addEventListener("click", event => {
+    if (event.target === menuOverlay) closeMenu();
+});
+
+cartBar.addEventListener("click", openCart);
+
+// POČETNO STANJE
+updateCartBar();
+loadGuestMenu();
+
 
 </script>
 
