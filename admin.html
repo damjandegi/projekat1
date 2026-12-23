@@ -8,748 +8,1193 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-:root {
-    --bg:#0b0d11;
-    --panel:#141820;
-    --panel2:#1b202a;
-    --border:#292f3b;
-    --gold:#d8ad62;
-    --gold2:#f0ce91;
-    --text:#f5f5f5;
-    --muted:#9299a7;
-    --green:#269b62;
-    --blue:#347fcb;
-    --red:#bd4545;
+:root{
+ --bg:#0b0d11;--panel:#141820;--panel2:#1b202a;--border:#292f3b;
+ --gold:#d8ad62;--gold2:#f0ce91;--text:#f5f5f5;--muted:#9299a7;
+ --green:#269b62;--blue:#347fcb;--red:#bd4545;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{
-    background:var(--bg);color:var(--text);
-    font-family:Inter,Arial,sans-serif;
-    min-height:100vh;
-}
+body{background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;min-height:100vh}
 button,input{font:inherit}
 button{cursor:pointer;border:0}
 .hidden{display:none!important}
 button:disabled{opacity:.5;cursor:not-allowed}
-
-/* LOGIN */
-.login-screen{
-    min-height:100vh;display:flex;align-items:center;
-    justify-content:center;padding:20px;
-    background:radial-gradient(ellipse at top,#292116 0%,var(--bg) 60%);
-}
-.login-card{
-    width:100%;max-width:410px;background:var(--panel);
-    border:1px solid var(--border);border-radius:22px;
-    padding:34px;box-shadow:0 25px 80px #0008;
-}
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at top,#292116 0%,var(--bg) 60%)}
+.login-card{width:100%;max-width:410px;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:34px;box-shadow:0 25px 80px #0008}
 .brand{text-align:center;margin-bottom:30px}
-.brand-mark{
-    width:65px;height:65px;border-radius:18px;
-    background:linear-gradient(135deg,var(--gold2),#98703a);
-    color:#17130d;display:grid;place-items:center;
-    font-size:28px;font-weight:900;margin:0 auto 15px;
-}
+.brand-mark{width:65px;height:65px;border-radius:18px;background:linear-gradient(135deg,var(--gold2),#98703a);color:#17130d;display:grid;place-items:center;font-size:28px;font-weight:900;margin:0 auto 15px}
 .brand h1{font-size:25px;letter-spacing:3px}
 .brand p{color:var(--muted);font-size:12px;letter-spacing:3px;margin-top:7px}
 .login-card h2{font-size:19px;margin-bottom:18px}
-input{
-    width:100%;padding:15px;margin:7px 0;
-    background:#0d1118;border:1px solid var(--border);
-    color:white;border-radius:10px;outline:none;
-}
+input{width:100%;padding:15px;margin:7px 0;background:#0d1118;border:1px solid var(--border);color:white;border-radius:10px;outline:none}
 input:focus{border-color:var(--gold)}
-.primary{
-    background:var(--gold);color:#17130d;
-    font-weight:900;padding:14px 18px;border-radius:10px;
-}
+.primary{background:var(--gold);color:#17130d;font-weight:900;padding:14px 18px;border-radius:10px}
 .login-card .primary{width:100%;margin-top:12px}
 #message{color:var(--gold2);font-size:13px;margin-top:14px}
-
-/* APP */
 .app{min-height:100vh}
-.header{
-    min-height:76px;padding:15px 28px;
-    display:flex;align-items:center;justify-content:space-between;
-    gap:15px;background:#11151c;border-bottom:1px solid var(--border);
-    position:sticky;top:0;z-index:50;
-}
+.header{min-height:76px;padding:15px 28px;display:flex;align-items:center;justify-content:space-between;gap:15px;background:#11151c;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
 .header-brand{display:flex;align-items:center;gap:13px}
-.header-logo{
-    width:42px;height:42px;border-radius:12px;
-    display:grid;place-items:center;background:var(--gold);
-    color:#17130d;font-weight:900;font-size:19px;
-}
+.header-logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--gold);color:#17130d;font-weight:900;font-size:19px}
 .header-brand h2{font-size:17px;letter-spacing:1px}
 .header-brand small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
 .user-area{display:flex;align-items:center;gap:12px}
-.role-label{
-    padding:8px 12px;border:1px solid #57472c;
-    color:var(--gold2);border-radius:30px;font-size:11px;font-weight:bold;
-}
-.logout{
-    padding:10px 14px;background:#292e38;color:white;
-    border-radius:9px;font-size:12px;font-weight:bold;
-}
-.layout{
-    max-width:1600px;margin:auto;padding:25px;
-    display:grid;grid-template-columns:235px minmax(0,1fr);gap:24px;
-}
-.sidebar{
-    background:var(--panel);border:1px solid var(--border);
-    border-radius:17px;padding:14px;height:max-content;
-    position:sticky;top:100px;
-}
-.sidebar-title{
-    color:var(--muted);font-size:10px;font-weight:bold;
-    letter-spacing:2px;padding:12px 12px 16px;
-}
-.nav-btn{
-    display:flex;align-items:center;gap:12px;
-    width:100%;padding:14px 13px;margin-bottom:6px;
-    border-radius:10px;background:transparent;color:#aeb5c2;
-    text-align:left;font-size:12px;font-weight:bold;
-    transition:.2s;
-}
+.role-label{padding:8px 12px;border:1px solid #57472c;color:var(--gold2);border-radius:30px;font-size:11px;font-weight:bold}
+.logout{padding:10px 14px;background:#292e38;color:white;border-radius:9px;font-size:12px;font-weight:bold}
+.layout{max-width:1600px;margin:auto;padding:25px;display:grid;grid-template-columns:235px minmax(0,1fr);gap:24px}
+.sidebar{background:var(--panel);border:1px solid var(--border);border-radius:17px;padding:14px;height:max-content;position:sticky;top:100px}
+.sidebar-title{color:var(--muted);font-size:10px;font-weight:bold;letter-spacing:2px;padding:12px 12px 16px}
+.nav-btn{display:flex;align-items:center;gap:12px;width:100%;padding:14px 13px;margin-bottom:6px;border-radius:10px;background:transparent;color:#aeb5c2;text-align:left;font-size:12px;font-weight:bold;transition:.2s}
 .nav-btn:hover{background:#222833;color:white}
-.nav-btn.active-page{
-    background:linear-gradient(110deg,#d8ad62,#b98b47);
-    color:#17130d;
-}
+.nav-btn.active-page{background:linear-gradient(110deg,#d8ad62,#b98b47);color:#17130d}
 .nav-icon{font-size:17px;width:22px;text-align:center}
-.notification-dot{
-    width:9px;height:9px;background:#fa4444;
-    border-radius:50%;margin-left:auto;display:none;
-    box-shadow:0 0 10px #fa4444;
-}
+.notification-dot{width:9px;height:9px;background:#fa4444;border-radius:50%;margin-left:auto;display:none;box-shadow:0 0 10px #fa4444}
 .notification-dot.visible{display:block}
 .content{min-width:0}
-.page-heading{
-    display:flex;justify-content:space-between;
-    align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px;
-}
+.page-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}
 .page-heading h1{font-size:25px}
 .page-heading p{font-size:12px;color:var(--muted);margin-top:6px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.secondary{
-    background:var(--panel2);border:1px solid var(--border);
-    color:white;padding:11px 14px;border-radius:9px;font-size:12px;
-}
+.secondary{background:var(--panel2);border:1px solid var(--border);color:white;padding:11px 14px;border-radius:9px;font-size:12px}
 .danger{background:#672d32;color:white;padding:11px 14px;border-radius:9px}
-.stats{
-    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:13px;margin-bottom:22px;
-}
-.stat{
-    background:var(--panel);border:1px solid var(--border);
-    border-radius:14px;padding:18px;
-}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}
 .stat span{color:var(--muted);font-size:11px}
 .stat strong{display:block;font-size:25px;margin-top:9px}
 .stat.gold strong{color:var(--gold2)}
 .stat.blue strong{color:#7db9f2}
 .stat.green strong{color:#70d7a1}
-
-/* ORDERS */
-.orders-grid{
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:14px;
-}
-.order{
-    background:var(--panel);border:1px solid var(--border);
-    border-left:4px solid var(--gold);border-radius:14px;
-    padding:19px;min-width:0;
-}
-.order.partner-order{
-    border:1px solid #98723b;border-left:5px solid var(--gold);
-    background:linear-gradient(145deg,#292116,#171a20);
-}
-.order.waiter-request{
-    border:1px solid #285c91;border-left:5px solid #438fdb;
-    background:linear-gradient(145deg,#14283d,#151b25);
-}
+.orders-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.order{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--gold);border-radius:14px;padding:19px;min-width:0}
+.order.partner-order{border:1px solid #98723b;border-left:5px solid var(--gold);background:linear-gradient(145deg,#292116,#171a20)}
+.order.waiter-request{border:1px solid #285c91;border-left:5px solid #438fdb;background:linear-gradient(145deg,#14283d,#151b25)}
 .order-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .order h3{font-size:18px;color:var(--gold2)}
 .order p{font-size:13px;color:#c2c7d0;margin-top:9px;line-height:1.5}
 .order-total{font-size:17px!important;color:white!important;font-weight:bold}
-.status{
-    display:inline-block;margin-top:10px;padding:6px 9px;
-    background:#292f3b;border-radius:7px;font-size:10px;
-    font-weight:bold;color:#d6dce7;
-}
-.badge{
-    display:inline-block;padding:6px 9px;border-radius:6px;
-    font-size:10px;font-weight:900;margin-bottom:10px;
-    background:#4a3a20;color:var(--gold2);
-}
+.status{display:inline-block;margin-top:10px;padding:6px 9px;background:#292f3b;border-radius:7px;font-size:10px;font-weight:bold;color:#d6dce7}
+.badge{display:inline-block;padding:6px 9px;border-radius:6px;font-size:10px;font-weight:900;margin-bottom:10px;background:#4a3a20;color:var(--gold2)}
 .badge.blue{background:#173b60;color:#a7d2ff}
-.order-buttons{
-    display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;
-}
-.order-buttons button{
-    padding:10px 12px;border-radius:8px;
-    font-size:11px;font-weight:bold;
-}
+.order-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.order-buttons button{padding:10px 12px;border-radius:8px;font-size:11px;font-weight:bold}
 .accept{background:var(--gold);color:#17130d}
 .finish{background:var(--green);color:white}
+.cancel-button{background:#672d32;color:white}
 .cash-button{background:#23794f;color:white}
 .card-button{background:var(--blue);color:white}
 .completed-delete{background:#672d32;color:white}
-.paid-label{
-    display:inline-block;background:#17452f;color:#9ee3bd;
-    border:1px solid #27764e;border-radius:7px;padding:9px;
-    font-size:11px;font-weight:bold;
-}
-.empty{
-    grid-column:1/-1;text-align:center;padding:55px 15px;
-    color:var(--muted);background:var(--panel);
-    border:1px dashed var(--border);border-radius:14px;
-}
-
-/* MAP */
-.map-panel{
-    background:var(--panel);border:1px solid var(--border);
-    padding:20px;border-radius:16px;
-}
-.floor-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.floor-tab{min-width:130px}
-.table-map{grid-template-columns:repeat(5,minmax(75px,1fr));min-height:180px}
-@media(max-width:620px){
-    .floor-tab{flex:1;min-width:0}
-    .table-map{grid-template-columns:repeat(3,minmax(65px,1fr))}
-}
-.floor-tab{
-    background:var(--panel2);color:#b9c0cc;
-    border:1px solid var(--border);padding:11px 15px;
-    border-radius:9px;font-size:11px;font-weight:bold;
-}
+.paid-label{display:inline-block;background:#17452f;color:#9ee3bd;border:1px solid #27764e;border-radius:7px;padding:9px;font-size:11px;font-weight:bold}
+.empty{grid-column:1/-1;text-align:center;padding:55px 15px;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:14px}
+.map-panel{background:var(--panel);border:1px solid var(--border);padding:20px;border-radius:16px}
+.floor-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.floor-tab{min-width:130px;background:var(--panel2);color:#b9c0cc;border:1px solid var(--border);padding:11px 15px;border-radius:9px;font-size:11px;font-weight:bold}
 .floor-tab.active-floor{background:var(--gold);color:#17130d}
-.table-map{
-    display:grid;grid-template-columns:repeat(5,minmax(75px,1fr));
-    gap:12px;padding:15px;background:#10151c;
-    border-radius:12px;
-}
-.map-table{
-    min-height:85px;background:#26372e;color:#a8e4bd;
-    border:1px solid #3c7855;border-radius:12px;
-    font-size:15px;font-weight:bold;
-}
-.map-table.occupied{background:#55401f;color:#ffdb9c;border-color:#b98b47}
-.map-table.partner-table{background:#66501e;border-color:var(--gold2)}
-.map-table.request-table{background:#193d63;color:#b8dcff;border-color:#438fdb}
-.map-legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:17px;color:var(--muted);font-size:11px}
-.legend-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.legend-normal{background:#3c7855}.legend-occupied{background:#b98b47}
-.legend-partner{background:var(--gold2)}.legend-request{background:#438fdb}
-
-/* MODALS */
-.modal{
-    position:fixed;inset:0;background:#000c;z-index:1000;
-    display:flex;align-items:center;justify-content:center;padding:18px;
-}
-.modal-box{
-    width:100%;max-width:440px;max-height:85vh;overflow:auto;
-    background:var(--panel);border:1px solid #8b6a38;
-    border-radius:17px;padding:24px;
-}
+.floor-title{margin-bottom:14px;color:var(--gold2);font-size:17px;letter-spacing:1px}
+.table-map{display:block;padding:14px;background:#10151c;border:1px solid #303846;border-radius:14px;overflow:auto}
+.floor-plan{position:relative;min-width:0;max-width:1100px;margin:auto;background:#1b252c;border:8px solid #59656d;border-radius:7px;padding:20px;box-shadow:inset 0 0 0 2px #0c1116,0 15px 40px #0007;overflow:hidden}
+.floor-plan:before{content:"";position:absolute;inset:7px;border:1px solid #47545d;pointer-events:none}
+.plan-heading{text-align:center;color:#d5b16b;font-size:11px;font-weight:900;letter-spacing:4px;margin:0 0 17px}
+.ground-layout{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;align-items:stretch}
+.plan-room{position:relative;min-width:0;padding:15px;background:#27343c;border:2px solid #65727b;border-radius:4px;box-shadow:inset 0 0 0 3px #1b252c}
+.plan-room-title{text-align:center;color:#d9b979;font-size:10px;font-weight:900;letter-spacing:1.5px;margin-bottom:15px}
+.left-room{grid-row:1 / 3}
+.right-layout{display:flex;flex-direction:column;gap:15px}
+.bar-room{background:#30291f;border-color:#967344}
+.bar-counter{height:62px;margin:0 auto 15px;width:90%;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(90deg,#60482b 0 28px,#765a36 28px 31px);border:3px solid #b18b52;border-radius:6px;color:#f4d79e;font-size:13px;font-weight:900;letter-spacing:5px;box-shadow:0 5px 10px #0008}
+.table-layout{display:grid;justify-items:center;align-items:center;gap:16px 12px}
+.table-layout.five-cols{grid-template-columns:repeat(5,minmax(0,1fr))}
+.table-layout.four-cols{grid-template-columns:repeat(4,minmax(0,1fr))}
+.table-layout.three-cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+.table-layout.garden-cols{grid-template-columns:repeat(4,minmax(0,1fr))}
+.plan-table{position:relative;isolation:isolate;width:100%;max-width:83px;height:82px;padding:14px;background:transparent;display:flex;align-items:center;justify-content:center;color:white;transition:transform .16s,filter .16s}
+.plan-table:hover{transform:scale(1.09);filter:brightness(1.18);z-index:5}
+.plan-table:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:10px}
+.table-top{position:relative;z-index:2;width:100%;height:100%;min-width:35px;min-height:35px;border:2px solid #91b49b;border-radius:9px;background:linear-gradient(145deg,#52775c,#294a35);box-shadow:0 4px 7px #0008,inset 0 1px 2px #ffffff35;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:900}
+.table-top small{font-size:8px;margin-top:3px;font-weight:700}
+.chair{position:absolute;z-index:1;width:19px;height:12px;background:#c2b096;border:1px solid #eadcc4;border-radius:4px;box-shadow:0 2px 3px #0009}
+.chair.top{top:0;left:50%;transform:translateX(-50%)}
+.chair.bottom{bottom:0;left:50%;transform:translateX(-50%)}
+.chair.left{left:0;top:50%;transform:translateY(-50%)}
+.chair.right{right:0;top:50%;transform:translateY(-50%)}
+.plan-table.occupied .table-top{background:linear-gradient(145deg,#9b733e,#63451f);border-color:#e3b76e}
+.plan-table.partner-table .table-top{background:linear-gradient(145deg,#b18a37,#76551d);border-color:#f2d17c}
+.plan-table.request-table .table-top{background:linear-gradient(145deg,#3975a9,#21486b);border-color:#91caff}
+.plan-table.large-table{max-width:115px;height:105px;padding:16px}
+.plan-table.large-table .table-top{border-radius:13px;min-height:55px}
+.plan-table.large-table .chair{width:23px;height:13px}
+.plan-table.large-table .chair.extra-left{left:0;top:22%;transform:none}
+.plan-table.large-table .chair.extra-right{right:0;top:22%;transform:none}
+.wc-room{margin:20px 0 0 auto;width:100px;padding:13px 5px;text-align:center;background:#34434c;border:2px solid #89939a;border-radius:4px;color:#e2e8ed;font-size:10px;font-weight:900}
+.corridor{margin-top:13px;padding:9px;text-align:center;border:1px dashed #77838b;color:#aebac2;font-size:9px;letter-spacing:2px}
+.plan-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:16px;padding:13px;background:#202b32;border:1px dashed #64717a;color:#c9d1d7;font-size:10px;font-weight:800;letter-spacing:1px}
+.plan-first .plan-room{min-height:390px}
+.plan-first .table-layout{gap:25px 20px}
+.plan-first .plan-table{height:105px}
+.plan-garden{max-width:780px;min-height:340px;background:#25372c;border-color:#71826f}
+.plan-garden .plan-room{background:#304638;border-color:#718b72;min-height:260px}
+.plan-garden .table-layout{gap:24px 22px}
+.map-legend{display:flex;flex-wrap:wrap;gap:17px;margin-top:17px;color:var(--muted);font-size:11px}
+.map-legend span{display:flex;align-items:center;gap:7px}
+.legend-dot{display:inline-block;width:11px;height:11px;border-radius:3px}
+.legend-normal{background:#52775c}
+.legend-occupied{background:#9b733e}
+.legend-partner{background:#b18a37}
+.legend-request{background:#3975a9}
+.modal{position:fixed;inset:0;background:#000c;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal-box{width:100%;max-width:440px;max-height:85vh;overflow:auto;background:var(--panel);border:1px solid #8b6a38;border-radius:17px;padding:24px}
 .modal-box h2{color:var(--gold2);margin-bottom:15px}
 .modal-box p{color:#c4c9d2;margin:10px 0;font-size:13px}
 .modal-box button{margin-top:12px}
-.table-order{
-    background:var(--panel2);padding:13px;border-radius:9px;
-    margin-top:10px;border-left:3px solid var(--gold);
-}
+.table-order{background:var(--panel2);padding:13px;border-radius:9px;margin-top:10px;border-left:3px solid var(--gold)}
 .table-close{width:100%;background:var(--gold);padding:12px;border-radius:8px;font-weight:bold}
 
-/* RESPONSIVE */
 @media(max-width:900px){
-    .layout{grid-template-columns:1fr;padding:15px}
-    .sidebar{position:static;display:flex;gap:6px;overflow-x:auto}
-    .sidebar-title{display:none}
-    .nav-btn{white-space:nowrap;width:auto;flex:1;justify-content:center;padding:12px 9px}
-    .nav-icon{display:none}
+ .layout{grid-template-columns:1fr;padding:15px}
+ .sidebar{position:static;display:flex;gap:6px;overflow-x:auto}
+ .sidebar-title{display:none}
+ .nav-btn{white-space:nowrap;width:auto;flex:1;justify-content:center;padding:12px 9px}
+ .nav-icon{display:none}
 }
-@media(max-width:620px){
-    .header{padding:12px 15px}
-    .header-brand h2{font-size:14px}
-    .role-label{display:none}
-    .layout{padding:12px}
-    .page-heading h1{font-size:21px}
-    .stats{gap:7px}
-    .stat{padding:12px}
-    .stat strong{font-size:19px}
-    .stat span{font-size:10px}
-    .orders-grid{grid-template-columns:1fr}
-    .table-map{grid-template-columns:repeat(3,minmax(65px,1fr));gap:8px;padding:9px}
-    .map-table{min-height:70px}
-    .nav-btn{font-size:10px}
-    .logout{padding:9px}
+@media(max-width:650px){
+ .header{padding:12px 15px}
+ .header-brand h2{font-size:14px}
+ .role-label{display:none}
+ .layout{padding:12px}
+ .page-heading h1{font-size:21px}
+ .stats{gap:7px}
+ .stat{padding:12px}
+ .stat strong{font-size:19px}
+ .stat span{font-size:10px}
+ .orders-grid{grid-template-columns:1fr}
+ .nav-btn{font-size:10px}
+ .floor-plan{padding:12px;border-width:5px}
+ .ground-layout{grid-template-columns:1fr}
+ .left-room{grid-row:auto}
+ .right-layout{grid-row:auto}
+ .table-layout{gap:12px 5px}
+ .plan-table{height:67px;padding:10px}
+ .plan-table .chair{width:15px;height:9px}
+ .plan-table.large-table{height:86px}
+ .plan-first .table-layout{gap:15px 5px}
+ .plan-footer{font-size:9px}
+ .table-map{padding:7px}
+}
+@media(max-width:390px){
+ .table-layout.five-cols{gap:8px 1px}
+ .plan-table{height:56px;padding:8px}
+ .plan-table .chair{width:12px;height:8px}
+ .table-top{font-size:11px}
+ .plan-room{padding:9px}
 }
 @media print{
-    body{background:white;color:black}
-    .header,.sidebar,.actions,.order-buttons,.map-panel,.stats{display:none!important}
-    .layout{display:block;padding:0}
-    .orders-grid{display:block}
-    .order{break-inside:avoid;background:white;color:black;margin-bottom:12px}
-    .order p,.order h3{color:black}
+ body{background:white;color:black}
+ .header,.sidebar,.actions,.order-buttons,.map-panel,.stats{display:none!important}
+ .layout{display:block;padding:0}
+ .orders-grid{display:block}
+ .order{break-inside:avoid;background:white;color:black;margin-bottom:12px}
+ .order p,.order h3{color:black}
 }
+
+/* CUSTOM POTVRDA BRISANJA */
+.custom-confirm{
+ position:fixed;
+ inset:0;
+ z-index:99999;
+ background:rgba(0,0,0,.82);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+}
+.custom-confirm.hidden{display:none}
+.confirm-box{
+ width:100%;
+ max-width:390px;
+ background:#151515;
+ border:1px solid #b99445;
+ border-radius:16px;
+ padding:30px 24px;
+ text-align:center;
+ box-shadow:0 15px 60px rgba(0,0,0,.65);
+}
+.confirm-icon{
+ width:48px;height:48px;margin:0 auto 16px;
+ border:2px solid #c5a052;color:#c5a052;
+ border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ font-size:28px;font-weight:bold;
+}
+.confirm-box h2{color:#d6b365;font-size:19px;margin:0 0 12px}
+.confirm-box p{color:#ddd;font-size:14px;line-height:1.5;margin-bottom:25px}
+.confirm-buttons{display:flex;gap:10px}
+.confirm-buttons button{
+ flex:1;padding:13px 8px;border-radius:8px;
+ font-weight:bold;cursor:pointer;margin:0;
+}
+.confirm-cancel{background:#292929;color:#fff;border:1px solid #555}
+.confirm-delete{background:#a83232;color:#fff;border:1px solid #c64b4b}
 </style>
 </head>
 
 <body>
 
 <section id="loginPanel" class="login-screen">
-    <div class="login-card">
-        <div class="brand">
-            <div class="brand-mark">M</div>
-            <h1>MANDEM BAR</h1>
-            <p>POINT OF SALE SYSTEM</p>
-        </div>
-        <h2>Prijava osoblja</h2>
-        <input type="email" id="email" placeholder="Email adresa" autocomplete="username">
-        <input type="password" id="password" placeholder="Lozinka" autocomplete="current-password">
-        <button class="primary" onclick="login()">PRIJAVI SE</button>
-        <p id="message"></p>
-    </div>
+ <div class="login-card">
+  <div class="brand">
+   <div class="brand-mark">M</div>
+   <h1>MANDEM BAR</h1>
+   <p>POINT OF SALE SYSTEM</p>
+  </div>
+  <h2>Prijava osoblja</h2>
+  <input type="email" id="email" placeholder="Email adresa" autocomplete="username">
+  <input type="password" id="password" placeholder="Lozinka" autocomplete="current-password">
+  <button class="primary" onclick="login()">PRIJAVI SE</button>
+  <p id="message"></p>
+ </div>
 </section>
 
 <section id="dashboard" class="app hidden">
-    <header class="header">
-        <div class="header-brand">
-            <div class="header-logo">M</div>
-            <div>
-                <h2 id="venueTitle">MANDEM BAR</h2>
-                <small>POS MANAGEMENT SYSTEM</small>
-            </div>
-        </div>
-        <div class="user-area">
-            <span id="currentUserRole" class="role-label"></span>
-            <button class="logout" onclick="logout()">ODJAVI SE</button>
-        </div>
-    </header>
+ <header class="header">
+  <div class="header-brand">
+   <div class="header-logo">M</div>
+   <div><h2 id="venueTitle">MANDEM BAR</h2><small>POS MANAGEMENT SYSTEM</small></div>
+  </div>
+  <div class="user-area">
+   <span id="currentUserRole" class="role-label"></span>
+   <button class="logout" onclick="logout()">ODJAVI SE</button>
+  </div>
+ </header>
 
-    <div class="layout">
-        <aside class="sidebar">
-            <div class="sidebar-title">GLAVNI MENI</div>
-            <button id="activePageButton" class="nav-btn" onclick="showPage('active')">
-                <span class="nav-icon">◷</span> AKTIVNE
-                <span id="activeOrdersDot" class="notification-dot"></span>
-            </button>
-            <button id="completedPageButton" class="nav-btn" onclick="showPage('completed')">
-                <span class="nav-icon">✓</span> ZAVRŠENE
-            </button>
-            <button id="mapPageButton" class="nav-btn" onclick="showPage('map')">
-                <span class="nav-icon">▦</span> MAPA STOLOVA
-            </button>
-        </aside>
+ <div class="layout">
+  <aside class="sidebar">
+   <div class="sidebar-title">GLAVNI MENI</div>
+   <button id="activePageButton" class="nav-btn" onclick="showPage('active')"><span class="nav-icon">◷</span> AKTIVNE <span id="activeOrdersDot" class="notification-dot"></span></button>
+   <button id="completedPageButton" class="nav-btn" onclick="showPage('completed')"><span class="nav-icon">✓</span> ZAVRŠENE</button>
+   <button id="mapPageButton" class="nav-btn" onclick="showPage('map')"><span class="nav-icon">▦</span> MAPA STOLOVA</button>
+  </aside>
 
-        <main class="content">
-            <div class="page-heading">
-                <div>
-                    <h1 id="pageTitle">Aktivne porudžbine</h1>
-                    <p id="pageSubtitle">Pregled i upravljanje porudžbinama</p>
-                </div>
-                <div class="actions">
-                    <button id="pdfButton" class="secondary hidden" onclick="savePDF()">↓ PDF / ŠTAMPA</button>
-                    <button id="deleteAllButton" class="danger hidden" onclick="deleteAllCompletedOrders()">OBRIŠI SVE</button>
-                </div>
-            </div>
-
-            <div id="stats" class="stats">
-                <div class="stat gold"><span>AKTIVNE PORUDŽBINE</span><strong id="statActive">0</strong></div>
-                <div class="stat blue"><span>ZAVRŠENE PORUDŽBINE</span><strong id="statCompleted">0</strong></div>
-                <div class="stat green"><span>UKUPAN PROMET</span><strong id="statRevenue">0 RSD</strong></div>
-            </div>
-
-            <div id="orders" class="orders-grid">
-                <p class="empty">Učitavanje porudžbina...</p>
-            </div>
-
-            <div id="mapPanel" class="map-panel hidden">
-                <div id="floorTabs" class="floor-tabs"></div>
-                <h3 id="floorTitle" style="margin-bottom:15px;color:var(--gold2)"></h3>
-                <div id="tableMap" class="table-map"></div>
-                <div class="map-legend">
-                    <span><i class="legend-dot legend-normal"></i>Slobodan sto</span>
-                    <span><i class="legend-dot legend-occupied"></i>Aktivan</span>
-                    <span><i class="legend-dot legend-partner"></i>Partner</span>
-                    <span><i class="legend-dot legend-request"></i>Zahtev</span>
-                </div>
-            </div>
-        </main>
+  <main class="content">
+   <div class="page-heading">
+    <div><h1 id="pageTitle">Aktivne porudžbine</h1><p id="pageSubtitle">Pregled i upravljanje porudžbinama</p></div>
+    <div class="actions">
+     <button id="pdfButton" class="secondary hidden" onclick="savePDF()">↓ PDF / ŠTAMPA</button>
+     <button id="deleteAllButton" class="danger hidden" onclick="deleteAllCompletedOrders()">OBRIŠI SVE</button>
     </div>
+   </div>
+
+   <div id="stats" class="stats">
+    <div class="stat gold"><span>AKTIVNE PORUDŽBINE</span><strong id="statActive">0</strong></div>
+    <div class="stat blue"><span>ZAVRŠENE PORUDŽBINE</span><strong id="statCompleted">0</strong></div>
+    <div class="stat green"><span>UKUPAN PROMET</span><strong id="statRevenue">0 RSD</strong></div>
+   </div>
+
+   <div id="orders" class="orders-grid"><p class="empty">Učitavanje porudžbina...</p></div>
+
+   <div id="mapPanel" class="map-panel hidden">
+    <div id="floorTabs" class="floor-tabs"></div>
+    <h3 id="floorTitle" class="floor-title"></h3>
+    <div id="tableMap" class="table-map"></div>
+    <div class="map-legend">
+     <span><i class="legend-dot legend-normal"></i>Slobodan sto</span>
+     <span><i class="legend-dot legend-occupied"></i>Aktivan</span>
+     <span><i class="legend-dot legend-partner"></i>Partner</span>
+     <span><i class="legend-dot legend-request"></i>Zahtev</span>
+    </div>
+   </div>
+  </main>
+ </div>
 </section>
 
 <div id="tableInfoModal" class="modal hidden">
-    <div class="modal-box">
-        <h2 id="tableInfoTitle">Sto</h2>
-        <p id="tableInfoFloor"></p>
-        <div id="tableInfoOrders"></div>
-        <button class="table-close" onclick="closeTableInfo()">ZATVORI</button>
-    </div>
+ <div class="modal-box">
+  <h2 id="tableInfoTitle">Sto</h2>
+  <p id="tableInfoFloor"></p>
+  <div id="tableInfoOrders"></div>
+  <button class="table-close" onclick="closeTableInfo()">ZATVORI</button>
+ </div>
+</div>
+
+<!-- POTVRDA BRISANJA NA SAJTU -->
+<div id="customConfirm" class="custom-confirm hidden">
+ <div class="confirm-box">
+  <div class="confirm-icon">!</div>
+  <h2 id="confirmTitle">POTVRDA BRISANJA</h2>
+  <p id="confirmMessage">Da li sigurno želiš da obrišeš ovaj zapis?</p>
+  <div class="confirm-buttons">
+   <button type="button" class="confirm-cancel" onclick="closeCustomConfirm(false)">ODUSTANI</button>
+   <button type="button" class="confirm-delete" onclick="closeCustomConfirm(true)">OBRIŠI</button>
+  </div>
+ </div>
 </div>
 
 <script>
-const SUPABASE_URL = "https://yoepmgmqmoucqhdlyqaa.supabase.co";
-const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL="https://yoepmgmqmoucqhdlyqaa.supabase.co";
+const SUPABASE_KEY="sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null,currentVenueId=null,currentRole=null,currentVenueName="";
 let currentPage="active",orders=[],venueTables=[],realtimeChannel=null;
-let currentArea="basta",loadingMembership=false;
+let currentArea="prizemlje",loadingMembership=false;
+let confirmCallback=null;
 
+const ACTIVE_STATUSES=["novo","u_pripremi","spremno","isporuceno"];
 const FLOOR_AREAS=[
-    {id:"basta",label:"BAŠTA"},
-    {id:"prizemlje",label:"PRIZEMLJE"},
-    {id:"prvi_sprat",label:"PRVI SPRAT"}
+ {id:"prizemlje",label:"PRIZEMLJE"},
+ {id:"prvi_sprat",label:"PRVI SPRAT"},
+ {id:"basta",label:"BAŠTA"}
 ];
 
 const $=id=>document.getElementById(id);
 
 function escapeHtml(value){
-    return String(value??"").replace(/[&<>"']/g,c=>({
-        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
-    })[c]);
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ }[c]));
 }
+
 function roleName(role){
-    return ({owner:"VLASNIK",admin:"ADMINISTRATOR",waiter:"KONOBAR",kitchen:"KUHINJA"})[role]||role;
+ return ({owner:"VLASNIK",admin:"ADMINISTRATOR",staff:"OSOBLJE"})[role]||role;
 }
-function showMessage(message){$("message").textContent=message}
+
+function showMessage(message){
+ $("message").textContent=message;
+}
+
+/* CUSTOM POTVRDA - UMESTO BROWSER CONFIRM */
+function siteConfirm(message,title="POTVRDA BRISANJA"){
+ return new Promise(resolve=>{
+  if(confirmCallback){
+   confirmCallback(false);
+   confirmCallback=null;
+  }
+
+  confirmCallback=resolve;
+  $("confirmTitle").textContent=title;
+  $("confirmMessage").textContent=message;
+  $("customConfirm").classList.remove("hidden");
+ });
+}
+
+function closeCustomConfirm(result){
+ $("customConfirm").classList.add("hidden");
+
+ if(confirmCallback){
+  const callback=confirmCallback;
+  confirmCallback=null;
+  callback(result);
+ }
+}
+
 function showLogin(){
-    $("loginPanel").classList.remove("hidden");
-    $("dashboard").classList.add("hidden");
+ $("loginPanel").classList.remove("hidden");
+ $("dashboard").classList.add("hidden");
 }
+
 function showDashboard(){
-    $("loginPanel").classList.add("hidden");
-    $("dashboard").classList.remove("hidden");
-    $("venueTitle").textContent=currentVenueName;
-    $("currentUserRole").textContent=roleName(currentRole);
+ $("loginPanel").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("venueTitle").textContent=currentVenueName;
+ $("currentUserRole").textContent=roleName(currentRole);
 
-    $("activePageButton").style.display=["waiter","kitchen"].includes(currentRole)?"":"none";
-    $("completedPageButton").style.display=currentRole==="kitchen"?"none":"";
-    $("mapPageButton").style.display=currentRole==="kitchen"?"none":"";
+ $("activePageButton").style.display="";
+ $("completedPageButton").style.display="";
+ $("mapPageButton").style.display="";
 
-    showPage(["owner","admin"].includes(currentRole)?"completed":"active");
+ showPage(["owner","admin"].includes(currentRole)?"completed":"active");
 }
+
 async function login(){
-    const email=$("email").value.trim(),password=$("password").value;
-    if(!email||!password){showMessage("Unesi email i lozinku.");return}
-    showMessage("Prijavljivanje...");
-    const {error}=await db.auth.signInWithPassword({email,password});
-    if(error)showMessage("Greška: "+error.message);
-    else showMessage("");
+ const email=$("email").value.trim();
+ const password=$("password").value;
+
+ if(!email||!password){
+  showMessage("Unesi email i lozinku.");
+  return;
+ }
+
+ showMessage("Prijavljivanje...");
+ const {error}=await db.auth.signInWithPassword({email,password});
+
+ if(error)showMessage("Greška: "+error.message);
+ else showMessage("");
 }
+
 async function logout(){
-    if(realtimeChannel){await db.removeChannel(realtimeChannel);realtimeChannel=null}
-    currentUser=null;currentVenueId=null;currentRole=null;
-    orders=[];venueTables=[];
-    await db.auth.signOut();
-    showLogin();
+ if(realtimeChannel){
+  await db.removeChannel(realtimeChannel);
+  realtimeChannel=null;
+ }
+
+ currentUser=null;
+ currentVenueId=null;
+ currentRole=null;
+ currentVenueName="";
+ orders=[];
+ venueTables=[];
+
+ await db.auth.signOut();
+ showLogin();
 }
+
 async function checkSession(){
-    const {data,error}=await db.auth.getSession();
-    if(error){showMessage(error.message);return}
-    if(!data.session){showLogin();return}
-    currentUser=data.session.user;
-    await loadMembership();
+ const {data,error}=await db.auth.getSession();
+
+ if(error){
+  showMessage(error.message);
+  return;
+ }
+
+ if(!data.session){
+  showLogin();
+  return;
+ }
+
+ currentUser=data.session.user;
+ await loadMembership();
 }
+
 async function loadMembership(){
-    if(!currentUser||loadingMembership)return;
-    loadingMembership=true;
-    try{
-        const {data,error}=await db.from("venue_members")
-            .select("venue_id,role").eq("user_id",currentUser.id).eq("is_active",true);
-        if(error)throw error;
-        if(!data?.length){
-            alert("Korisnik nije dodat u nijedan aktivan lokal.");
-            await logout();return;
-        }
-        currentVenueId=data[0].venue_id;
-        currentRole=data[0].role;
-        if(!["owner","admin","waiter","kitchen"].includes(currentRole))
-            throw new Error("Nepoznata korisnička uloga.");
+ if(!currentUser||loadingMembership)return;
 
-        await loadVenueName();
-        showDashboard();
-        await Promise.all([loadTables(),loadOrders()]);
-        configureRealtime();
-    }catch(error){
-        console.error(error);
-        alert("Greška pri proveri pristupa: "+error.message);
-    }finally{loadingMembership=false}
+ loadingMembership=true;
+
+ try{
+  const {data,error}=await db.from("venue_members")
+   .select("venue_id,role")
+   .eq("user_id",currentUser.id)
+   .eq("is_active",true);
+
+  if(error)throw error;
+
+  if(!data?.length){
+   alert("Korisnik nije dodat u nijedan aktivan lokal.");
+   await logout();
+   return;
+  }
+
+  currentVenueId=data[0].venue_id;
+  currentRole=data[0].role;
+
+  if(!["owner","admin","staff"].includes(currentRole)){
+   throw new Error("Nepoznata korisnička uloga: "+currentRole);
+  }
+
+  await loadVenueName();
+  showDashboard();
+
+  await Promise.all([loadTables(),loadOrders()]);
+  configureRealtime();
+
+ }catch(error){
+  console.error(error);
+  alert("Greška pri proveri pristupa: "+error.message);
+ }finally{
+  loadingMembership=false;
+ }
 }
+
 async function loadVenueName(){
-    const {data,error}=await db.from("venues").select("name").eq("id",currentVenueId).single();
-    if(error)throw error;
-    currentVenueName=data.name;
+ const {data,error}=await db.from("venues")
+  .select("name")
+  .eq("id",currentVenueId)
+  .single();
+
+ if(error)throw error;
+ currentVenueName=data.name;
 }
+
 function showPage(page){
-    if(page==="active"&&!["waiter","kitchen"].includes(currentRole))return;
-    if(page==="completed"&&currentRole==="kitchen")return;
-    if(page==="map"&&currentRole==="kitchen")return;
+ if(!["active","completed","map"].includes(page))return;
 
-    currentPage=page;
-    $("orders").classList.toggle("hidden",page==="map");
-    $("mapPanel").classList.toggle("hidden",page!=="map");
-    $("stats").classList.toggle("hidden",page==="map");
+ currentPage=page;
 
-    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active-page"));
-    const button=({active:"activePageButton",completed:"completedPageButton",map:"mapPageButton"})[page];
-    $(button)?.classList.add("active-page");
+ $("orders").classList.toggle("hidden",page==="map");
+ $("mapPanel").classList.toggle("hidden",page!=="map");
+ $("stats").classList.toggle("hidden",page==="map");
 
-    $("pageTitle").textContent=({
-        active:currentRole==="kitchen"?"PORUDŽBINE ZA PRIPREMU":"AKTIVNE PORUDŽBINE",
-        completed:"ZAVRŠENE PORUDŽBINE",map:"MAPA STOLOVA"
-    })[page];
+ document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active-page"));
 
-    $("pageSubtitle").textContent=({
-        active:"Pregled porudžbina koje čekaju obradu",
-        completed:"Istorija završenih porudžbina i naplata",
-        map:"Pregled stolova i njihovog trenutnog stanja"
-    })[page];
+ const button=({
+  active:"activePageButton",
+  completed:"completedPageButton",
+  map:"mapPageButton"
+ })[page];
 
-    $("pdfButton").classList.toggle("hidden",page!=="completed");
-    $("deleteAllButton").classList.toggle("hidden",page!=="completed"||!["owner","admin"].includes(currentRole));
+ $(button)?.classList.add("active-page");
 
-    renderOrders();renderFloorMap();
+ $("pageTitle").textContent=({
+  active:"AKTIVNE PORUDŽBINE",
+  completed:"ZAVRŠENE PORUDŽBINE",
+  map:"MAPA STOLOVA"
+ })[page];
+
+ $("pageSubtitle").textContent=({
+  active:"Porudžbine i pozivi koji čekaju osoblje",
+  completed:"Istorija isključivo završenih porudžbina",
+  map:"Interaktivni tlocrt lokala"
+ })[page];
+
+ $("pdfButton").classList.toggle("hidden",page!=="completed");
+ $("deleteAllButton").classList.toggle(
+  "hidden",
+  page!=="completed"||!["owner","admin"].includes(currentRole)
+ );
+
+ renderOrders();
+ renderFloorMap();
 }
+
 async function loadOrders(){
-    if(!currentVenueId)return;
-    const {data,error}=await db.from("orders").select("*")
-        .eq("venue_id",currentVenueId).order("created_at",{ascending:true});
-    if(error){
-        console.error(error);
-        $("orders").innerHTML=`<p class="empty">Greška: ${escapeHtml(error.message)}</p>`;
-        return;
-    }
-    orders=data||[];
-    renderOrders();renderFloorMap();renderStats();
+ if(!currentVenueId)return;
+
+ const {data,error}=await db.from("orders")
+  .select("*")
+  .eq("venue_id",currentVenueId)
+  .order("created_at",{ascending:true});
+
+ if(error){
+  console.error(error);
+  $("orders").innerHTML=`<p class="empty">Greška: ${escapeHtml(error.message)}</p>`;
+  return;
+ }
+
+ orders=data||[];
+ renderOrders();
+ renderFloorMap();
+ renderStats();
 }
+
 async function loadTables(){
-    if(!currentVenueId)return;
-    const {data,error}=await db.from("venue_tables")
-        .select("id,venue_id,table_number,area,is_active")
-        .eq("venue_id",currentVenueId).eq("is_active",true).order("table_number");
-    if(error){alert("Greška pri učitavanju stolova: "+error.message);return}
-    venueTables=data||[];
-    renderFloorMap();
+ if(!currentVenueId)return;
+
+ const {data,error}=await db.from("venue_tables")
+  .select("id,venue_id,table_number,area,is_active")
+  .eq("venue_id",currentVenueId)
+  .eq("is_active",true)
+  .order("table_number");
+
+ if(error){
+  alert("Greška pri učitavanju stolova: "+error.message);
+  return;
+ }
+
+ venueTables=data||[];
+ renderFloorMap();
 }
+
 function formatMoney(value){
-    return Number(value||0).toLocaleString("sr-RS")+" RSD";
+ return Number(value||0).toLocaleString("sr-RS")+" RSD";
 }
+
+function isWaiterRequest(order){
+ return !!order.request_type;
+}
+
 function formatTime(value){
-    return new Date(value).toLocaleTimeString("sr-RS",{hour:"2-digit",minute:"2-digit"});
+ return new Date(value).toLocaleTimeString("sr-RS",{
+  hour:"2-digit",minute:"2-digit"
+ });
 }
+
 function statusName(status){
-    return ({
-        novo:"NOVA",
-        prihvaceno:"PRIHVAĆENA",
-        u_pripremi:"U PRIPREMI",
-        spremno:"SPREMNO — ČEKA KONOBARA",
-        zavrseno:"ZAVRŠENA",
-        otkazano:"OTKAZANA"
-    })[status]||status;
+ return ({
+  novo:"NOVA",
+  prihvaceno:"PRIHVAĆENA",
+  u_pripremi:"U PRIPREMI",
+  spremno:"SPREMNO",
+  isporuceno:"ISPORUČENO",
+  zavrseno:"ZAVRŠENA",
+  otkazano:"OTKAZANA"
+ })[status]||status;
 }
+
 function normalizeArea(value){
-    const a=String(value||"").toLowerCase().trim()
-        .replaceAll("š","s").replaceAll("đ","dj")
-        .replaceAll("č","c").replaceAll("ć","c")
-        .replaceAll("ž","z").replace(/[\s-]+/g,"_");
+ const a=String(value||"").toLowerCase().trim()
+  .replaceAll("š","s").replaceAll("đ","dj")
+  .replaceAll("č","c").replaceAll("ć","c")
+  .replaceAll("ž","z").replace(/[\s-]+/g,"_");
 
-    if(["basta","basta_garden","terasa","letnja_basta","garden"].includes(a))return "basta";
-    if(["prizemlje","glavna_sala","glavna_sala_prizemlje","ground_floor"].includes(a))return "prizemlje";
-    if(["prvi_sprat","sprat","first_floor","1_sprat"].includes(a))return "prvi_sprat";
-    return a;
+ if(["basta","basta_garden","terasa","letnja_basta","garden"].includes(a))return "basta";
+ if(["prizemlje","glavna_sala","glavna_sala_prizemlje","ground_floor"].includes(a))return "prizemlje";
+ if(["prvi_sprat","sprat","first_floor","1_sprat"].includes(a))return "prvi_sprat";
+
+ return a;
 }
+
 function renderOrderItems(items){
-    if(!Array.isArray(items)||!items.length)return "<p>Nema stavki.</p>";
-    return items.map(item=>`
-        <p>${escapeHtml(item.name||item.naziv||"Artikal")}
-        <strong> × ${escapeHtml(item.quantity??item.kolicina??1)}</strong></p>
-    `).join("");
+ if(!Array.isArray(items)||!items.length)return "<p>Nema stavki.</p>";
+
+ return items.map(item=>`
+  <p>${escapeHtml(item.name||item.naziv||"Artikal")}
+  <strong> × ${escapeHtml(item.quantity??item.kolicina??1)}</strong></p>
+ `).join("");
 }
+
+/* STATISTIKA - SAMO PRAVE PORUDŽBINE */
 function renderStats(){
-    const active=orders.filter(o=>["novo","prihvaceno","u_pripremi","spremno"].includes(o.status));
-    const completed=orders.filter(o=>o.status==="zavrseno");
-    const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0);
-    $("statActive").textContent=active.length;
-    $("statCompleted").textContent=completed.length;
-    $("statRevenue").textContent=formatMoney(revenue);
-    $("activeOrdersDot").classList.toggle("visible",orders.some(o=>o.status==="novo"));
+ const active=orders.filter(o=>
+  ACTIVE_STATUSES.includes(o.status) &&
+  !isWaiterRequest(o)
+ );
+
+ const completed=orders.filter(o=>
+  o.status==="zavrseno" &&
+  !isWaiterRequest(o)
+ );
+
+ const revenue=completed.reduce(
+  (sum,o)=>sum+Number(o.total||0),0
+ );
+
+ $("statActive").textContent=active.length;
+ $("statCompleted").textContent=completed.length;
+ $("statRevenue").textContent=formatMoney(revenue);
+
+ $("activeOrdersDot").classList.toggle(
+  "visible",
+  orders.some(o=>
+   o.status==="novo" &&
+   !isWaiterRequest(o)
+  )
+ );
 }
+
+/* PRIKAZ PORUDŽBINA I POZIVA */
 function renderOrders(){
-    const container=$("orders");
-    let visible=currentPage==="completed"
-        ?orders.filter(o=>o.status==="zavrseno")
-        :orders.filter(o=>["novo","prihvaceno","u_pripremi","spremno"].includes(o.status));
+ const container=$("orders");
 
-    if(currentRole==="kitchen")
-        visible=visible.filter(o=>["prihvaceno","u_pripremi"].includes(o.status));
+ const visible=currentPage==="completed"
+  ?orders.filter(o=>
+    o.status==="zavrseno" &&
+    !isWaiterRequest(o)
+   )
+  :orders.filter(o=>
+    ACTIVE_STATUSES.includes(o.status)
+   );
 
-    if(!visible.length){
-        container.innerHTML=`<p class="empty">Trenutno nema porudžbina.</p>`;
-        return;
-    }
-    container.innerHTML=visible.map(order=>{
-        const request=["racun","konobar"].includes(order.request_type);
-        const classes=["order",order.is_partner?"partner-order":"",request?"waiter-request":""].filter(Boolean).join(" ");
-        let buttons="";
+ if(!visible.length){
+  container.innerHTML='<p class="empty">Trenutno nema porudžbina.</p>';
+  return;
+ }
 
-        if(currentPage==="completed"){
-            if(!order.payment_method&&["owner","admin","waiter"].includes(currentRole)){
-                buttons+=`
-                    <button class="cash-button" onclick="setPayment('${order.id}','kes')">KEŠ</button>
-                    <button class="card-button" onclick="setPayment('${order.id}','kartica')">KARTICA</button>`;
-            }
-            if(order.payment_method){
-                buttons+=`<span class="paid-label">PLAĆENO — ${order.payment_method==="kes"?"KEŠ":"KARTICA"}</span>`;
-            }
-            if(["owner","admin"].includes(currentRole)){
-                buttons+=`<button class="completed-delete" onclick="deleteOrder('${order.id}')">OBRIŠI</button>`;
-            }
-        }else if(currentRole==="waiter"){
-            if(order.status==="novo")
-                buttons+=`<button class="accept" onclick="updateStatus('${order.id}','prihvaceno')">PRIHVATI PORUDŽBINU</button>`;
-            if(order.status==="spremno")
-                buttons+=`<button class="finish" onclick="updateStatus('${order.id}','zavrseno')">ZAVRŠI PORUDŽBINU</button>`;
-        }else if(currentRole==="kitchen"){
-            if(order.status==="prihvaceno")
-                buttons+=`<button class="accept" onclick="updateStatus('${order.id}','u_pripremi')">POČNI PRIPREMU</button>`;
-            if(order.status==="u_pripremi")
-                buttons+=`<button class="finish" onclick="updateStatus('${order.id}','spremno')">SPREMNO — POZOVI KONOBARA</button>`;
-        }
+ container.innerHTML=visible.map(order=>{
+  const request=isWaiterRequest(order);
 
-        return `
-        <article class="${classes}">
-            ${order.is_partner?'<div class="badge">PARTNER</div>':""}
-            ${request?`<div class="badge blue">${order.request_type==="racun"?"ZAHTEV ZA RAČUN":"POZIV KONOBARU"}</div>`:""}
-            <div class="order-top">
-                <h3>STO ${escapeHtml(order.table_number||"?")}</h3>
-                <span class="status">${statusName(order.status)}</span>
-            </div>
-            <p>Vreme porudžbine: ${formatTime(order.created_at)}</p>
-            ${renderOrderItems(order.items)}
-            <p class="order-total">UKUPNO: ${formatMoney(order.total)}</p>
-            <div class="order-buttons">${buttons}</div>
-        </article>`;
-    }).join("");
+  const classes=[
+   "order",
+   order.is_partner?"partner-order":"",
+   request?"waiter-request":""
+  ].filter(Boolean).join(" ");
+
+  let buttons="";
+
+  if(request){
+   buttons=`
+    <span class="paid-label">POZIV OSOBLJU</span>
+    <button class="completed-delete"
+     onclick="deleteWaiterRequest('${order.id}')">
+     OBRIŠI POZIV
+    </button>
+   `;
+
+  }else if(currentPage==="completed"){
+   if(!order.payment_method){
+    buttons+=`
+     <button class="cash-button"
+      onclick="setPayment('${order.id}','kes')">KEŠ</button>
+     <button class="card-button"
+      onclick="setPayment('${order.id}','kartica')">KARTICA</button>
+    `;
+   }else{
+    buttons+=`
+     <span class="paid-label">PLAĆENO — ${
+      order.payment_method==="kes"?"KEŠ":"KARTICA"
+     }</span>
+    `;
+   }
+
+   if(["owner","admin"].includes(currentRole)){
+    buttons+=`
+     <button class="completed-delete"
+      onclick="deleteOrder('${order.id}')">OBRIŠI</button>
+    `;
+   }
+
+  }else{
+   if(order.status==="novo"){
+    buttons+=`
+     <button class="accept" onclick="updateStatus('${order.id}','u_pripremi')">
+      ZAPOČNI PRIPREMU
+     </button>
+     <button class="cancel-button" onclick="updateStatus('${order.id}','otkazano')">
+      OTKAŽI
+     </button>
+    `;
+   }
+
+   if(order.status==="u_pripremi"){
+    buttons+=`
+     <button class="finish" onclick="updateStatus('${order.id}','spremno')">
+      OZNAČI KAO SPREMNO
+     </button>
+     <button class="cancel-button" onclick="updateStatus('${order.id}','otkazano')">
+      OTKAŽI
+     </button>
+    `;
+   }
+
+   if(order.status==="spremno"){
+    buttons+=`
+     <button class="accept" onclick="updateStatus('${order.id}','isporuceno')">
+      OZNAČI KAO ISPORUČENO
+     </button>
+     <button class="cancel-button" onclick="updateStatus('${order.id}','otkazano')">
+      OTKAŽI
+     </button>
+    `;
+   }
+
+   if(order.status==="isporuceno"){
+    buttons+=`
+     <button class="finish" onclick="updateStatus('${order.id}','zavrseno')">
+      ZAVRŠI PORUDŽBINU
+     </button>
+    `;
+   }
+  }
+
+  return `
+   <article class="${classes}">
+    ${order.is_partner?'<div class="badge">PARTNER</div>':""}
+
+    ${request?`
+     <div class="badge blue">
+      ${order.request_type==="racun"?"ZAHTEV ZA RAČUN":"POZIV OSOBLJU"}
+     </div>`:""}
+
+    <div class="order-top">
+     <h3>STO ${escapeHtml(order.table_number||"?")}</h3>
+     <span class="status">${statusName(order.status)}</span>
+    </div>
+
+    <p>${request?"Vreme poziva:":"Vreme porudžbine:"} ${formatTime(order.created_at)}</p>
+    ${renderOrderItems(order.items)}
+    ${!request?`<p class="order-total">UKUPNO: ${formatMoney(order.total)}</p>`:""}
+    <div class="order-buttons">${buttons}</div>
+   </article>
+  `;
+ }).join("");
 }
+
+/* PROMENA STATUSA */
 async function updateStatus(orderId,newStatus){
-    const {error}=await db.rpc("update_order_status",{p_order_id:orderId,p_new_status:newStatus});
-    if(error){alert("Promena statusa nije uspela: "+error.message);return}
-    await loadOrders();
+ const order=orders.find(o=>o.id===orderId);
+
+ if(!order||isWaiterRequest(order)){
+  alert("Ovo nije porudžbina. Pozivi se ne završavaju kao porudžbine.");
+  return;
+ }
+
+ const allowed={
+  novo:["u_pripremi","otkazano"],
+  u_pripremi:["spremno","otkazano"],
+  spremno:["isporuceno","otkazano"],
+  isporuceno:["zavrseno"]
+ };
+
+ if(!allowed[order.status]?.includes(newStatus)){
+  alert("Ova promena statusa nije dozvoljena.");
+  return;
+ }
+
+ const {error}=await db.rpc("update_order_status",{
+  p_order_id:orderId,
+  p_new_status:newStatus
+ });
+
+ if(error){
+  alert("Promena statusa nije uspela: "+error.message);
+  return;
+ }
+
+ await loadOrders();
 }
+
+/* NAPLATA */
 async function setPayment(orderId,method){
-    const {error}=await db.rpc("record_order_payment",{p_order_id:orderId,p_payment_method:method});
-    if(error){alert("Plaćanje nije evidentirano: "+error.message);return}
-    await loadOrders();
+ const order=orders.find(o=>o.id===orderId);
+
+ if(!order||isWaiterRequest(order)){
+  alert("Poziv osoblju ne može da se naplati kao porudžbina.");
+  return;
+ }
+
+ const {error}=await db.rpc("record_order_payment",{
+  p_order_id:orderId,
+  p_payment_method:method
+ });
+
+ if(error){
+  alert("Plaćanje nije evidentirano: "+error.message);
+  return;
+ }
+
+ await loadOrders();
 }
+
+/* BRISANJE POZIVA OSOBLJU */
+async function deleteWaiterRequest(orderId){
+ const order=orders.find(o=>o.id===orderId);
+
+ if(!order || !isWaiterRequest(order)){
+  alert("Ovaj zapis nije poziv osoblju.");
+  return;
+ }
+
+ const confirmed=await siteConfirm(
+  "Da li sigurno želiš da obrišeš ovaj poziv?",
+  "BRISANJE POZIVA OSOBLJU"
+ );
+
+ if(!confirmed)return;
+
+ const {data,error}=await db.from("orders")
+  .delete()
+  .eq("id",orderId)
+  .eq("venue_id",currentVenueId)
+  .not("request_type","is",null)
+  .in("status",ACTIVE_STATUSES)
+  .select("id");
+
+ if(error){
+  alert("Greška pri brisanju: "+error.message);
+  console.error(error);
+  return;
+ }
+
+ if(!data || data.length===0){
+  alert("Nijedan poziv nije obrisan. Proveri da li je poziv još aktivan i da li pripada ovom lokalu.");
+  return;
+ }
+
+ await loadOrders();
+}
+
+/* BRISANJE ZAVRŠENE PORUDŽBINE */
 async function deleteOrder(orderId){
-    if(!["owner","admin"].includes(currentRole))return;
-    if(!confirm("Obrisati ovu završenu porudžbinu?"))return;
-    const {error}=await db.from("orders").delete()
-        .eq("id",orderId).eq("venue_id",currentVenueId).eq("status","zavrseno");
-    if(error){alert("Brisanje nije uspelo: "+error.message);return}
-    await loadOrders();
+ if(!["owner","admin"].includes(currentRole))return;
+
+ const order=orders.find(o=>o.id===orderId);
+ if(!order||isWaiterRequest(order))return;
+
+ const confirmed=await siteConfirm(
+  "Da li sigurno želiš da obrišeš ovu završenu porudžbinu?",
+  "BRISANJE PORUDŽBINE"
+ );
+
+ if(!confirmed)return;
+
+ const {data,error}=await db.from("orders")
+  .delete()
+  .eq("id",orderId)
+  .eq("venue_id",currentVenueId)
+  .eq("status","zavrseno")
+  .select("id");
+
+ if(error){
+  alert("Brisanje nije uspelo: "+error.message);
+  return;
+ }
+
+ if(!data || data.length===0){
+  alert("Porudžbina nije obrisana. Možda je već obrisana ili više nije završena.");
+  return;
+ }
+
+ await loadOrders();
 }
+
+/* BRISANJE SVIH ZAVRŠENIH PORUDŽBINA */
 async function deleteAllCompletedOrders(){
-    if(!["owner","admin"].includes(currentRole))return;
-    if(!confirm("Obrisati sve završene porudžbine ovog lokala?"))return;
-    const {error}=await db.from("orders").delete()
-        .eq("venue_id",currentVenueId).eq("status","zavrseno");
-    if(error){alert("Brisanje nije uspelo: "+error.message);return}
-    await loadOrders();
+ if(!["owner","admin"].includes(currentRole))return;
+
+ const completedCount=orders.filter(o=>
+  o.status==="zavrseno"&&!isWaiterRequest(o)
+ ).length;
+
+ if(completedCount===0){
+  alert("Nema završenih porudžbina za brisanje.");
+  return;
+ }
+
+ const confirmed=await siteConfirm(
+  `Da li sigurno želiš da obrišeš SVIH ${completedCount} završenih porudžbina ovog lokala? Ova radnja se ne može poništiti.`,
+  "BRISANJE SVIH PORUDŽBINA"
+ );
+
+ if(!confirmed)return;
+
+ const {data,error}=await db.from("orders")
+  .delete()
+  .eq("venue_id",currentVenueId)
+  .eq("status","zavrseno")
+  .is("request_type",null)
+  .select("id");
+
+ if(error){
+  alert("Brisanje nije uspelo: "+error.message);
+  return;
+ }
+
+ await loadOrders();
 }
+
+/* AKTIVNE PORUDŽBINE PO STOLOVIMA */
 function getActiveTableOrders(table){
-    return orders.filter(order=>{
-        const same=order.table_id
-            ?String(order.table_id)===String(table.id)
-            :String(order.table_number)===String(table.table_number);
-        return same&&["novo","prihvaceno","u_pripremi","spremno"].includes(order.status);
-    });
+ return orders.filter(order=>{
+  const same=order.table_id
+   ?String(order.table_id)===String(table.id)
+   :String(order.table_number)===String(table.table_number);
+
+  return same&&ACTIVE_STATUSES.includes(order.status);
+ });
 }
+
+/* INTERAKTIVNI NAMEŠTAJ */
+function drawPlanTable(table,large=false){
+ const active=getActiveTableOrders(table);
+ const partner=active.some(o=>o.is_partner&&!isWaiterRequest(o));
+ const request=active.some(o=>isWaiterRequest(o));
+
+ const classes=[
+  "plan-table",
+  active.length?"occupied":"",
+  partner?"partner-table":"",
+  request?"request-table":"",
+  large?"large-table":""
+ ].filter(Boolean).join(" ");
+
+ const number=escapeHtml(table.table_number);
+
+ return `
+  <button type="button" class="${classes}"
+   onclick="openTableInfo('${table.id}')"
+   title="Sto ${number} · ${active.length?"Aktivan":"Slobodan"}">
+
+   <i class="chair top"></i>
+   <i class="chair bottom"></i>
+   <i class="chair left"></i>
+   <i class="chair right"></i>
+   ${large?'<i class="chair extra-left"></i><i class="chair extra-right"></i>':""}
+
+   <span class="table-top">
+    ${number}
+    ${active.length?`<small>${active.length} AKT.</small>`:""}
+   </span>
+  </button>
+ `;
+}
+
 function renderFloorMap(){
-    const tabs=$("floorTabs"),map=$("tableMap");
-    if(!tabs||!map)return;
+ const tabs=$("floorTabs");
+ const map=$("tableMap");
 
-    if(!FLOOR_AREAS.some(f=>f.id===currentArea))currentArea="basta";
+ if(!tabs||!map)return;
 
-    tabs.innerHTML=FLOOR_AREAS.map(f=>`
-        <button class="floor-tab ${f.id===currentArea?"active-floor":""}"
-        onclick="showFloor('${f.id}')">${f.label}</button>
-    `).join("");
+ if(!FLOOR_AREAS.some(f=>f.id===currentArea)){
+  currentArea="prizemlje";
+ }
 
-    const floor=FLOOR_AREAS.find(f=>f.id===currentArea);
-    $("floorTitle").textContent=floor.label;
+ tabs.innerHTML=FLOOR_AREAS.map(f=>`
+  <button class="floor-tab ${f.id===currentArea?"active-floor":""}"
+   onclick="showFloor('${f.id}')">${f.label}</button>
+ `).join("");
 
-    const areaTables=venueTables.filter(t=>normalizeArea(t.area)===currentArea);
+ const floor=FLOOR_AREAS.find(f=>f.id===currentArea);
+ $("floorTitle").textContent=floor.label;
 
-    if(!areaTables.length){
-        map.innerHTML='<p class="empty">Nema aktivnih stolova u ovoj zoni. Proveri vrednost kolone area u venue_tables.</p>';
-        return;
-    }
+ const tables=venueTables
+  .filter(t=>normalizeArea(t.area)===currentArea)
+  .sort((a,b)=>Number(a.table_number)-Number(b.table_number));
 
-    map.innerHTML=areaTables.map(table=>{
-        const active=getActiveTableOrders(table);
-        const partner=active.some(o=>o.is_partner);
-        const request=active.some(o=>["racun","konobar"].includes(o.request_type));
-        const classes=["map-table",active.length?"occupied":"",partner?"partner-table":"",request?"request-table":""].filter(Boolean).join(" ");
-        return `<button class="${classes}" onclick="openTableInfo('${table.id}')">${escapeHtml(table.table_number)}</button>`;
-    }).join("");
+ if(!tables.length){
+  map.innerHTML='<p class="empty">Nema aktivnih stolova u ovoj zoni.</p>';
+  return;
+ }
+
+ if(currentArea==="prizemlje"){
+  map.innerHTML=`
+   <div class="floor-plan">
+    <div class="plan-heading">MANDEM BAR · PRIZEMLJE</div>
+    <div class="ground-layout">
+
+     <section class="plan-room left-room">
+      <div class="plan-room-title">LEVA ZONA · 10 STOLOVA</div>
+      <div class="table-layout five-cols">
+       ${tables.slice(0,10).map(t=>drawPlanTable(t)).join("")}
+      </div>
+      <div class="corridor">HODNIK KA TOALETU</div>
+      <div class="wc-room">WC</div>
+     </section>
+
+     <div class="right-layout">
+      <section class="plan-room bar-room">
+       <div class="plan-room-title">ŠANK I BAR ZONA</div>
+       <div class="bar-counter">MANDEM BAR</div>
+       <div class="table-layout four-cols">
+        ${tables.slice(10,18).map(t=>drawPlanTable(t)).join("")}
+       </div>
+      </section>
+
+      <section class="plan-room">
+       <div class="plan-room-title">DODATNA ZONA</div>
+       <div class="table-layout three-cols">
+        ${tables.slice(18).map(t=>drawPlanTable(t)).join("")}
+       </div>
+      </section>
+     </div>
+    </div>
+
+    <div class="plan-footer">
+     <span>ULAZ U LOKAL</span>
+     <span>GLAVNI PROLAZ</span>
+     <span>PRIZEMLJE · ${tables.length} STOLOVA</span>
+    </div>
+   </div>
+  `;
+
+ }else if(currentArea==="prvi_sprat"){
+  map.innerHTML=`
+   <div class="floor-plan plan-first">
+    <div class="plan-heading">MANDEM BAR · PRVI SPRAT</div>
+    <section class="plan-room">
+     <div class="plan-room-title">ZONA VELIKIH STOLOVA</div>
+     <div class="table-layout four-cols">
+      ${tables.map(t=>drawPlanTable(t,true)).join("")}
+     </div>
+    </section>
+    <div class="plan-footer">
+     <span>STEPENIŠTE / ULAZ</span>
+     <span>ŠIROKI PROLAZI</span>
+     <span>PRVI SPRAT · ${tables.length} STOLOVA</span>
+    </div>
+   </div>
+  `;
+
+ }else{
+  map.innerHTML=`
+   <div class="floor-plan plan-garden">
+    <div class="plan-heading">MANDEM BAR · BAŠTA</div>
+    <section class="plan-room">
+     <div class="plan-room-title">BAŠTENSKA ZONA</div>
+     <div class="table-layout garden-cols">
+      ${tables.map(t=>drawPlanTable(t)).join("")}
+     </div>
+    </section>
+    <div class="plan-footer">
+     <span>ULAZ U BAŠTU</span>
+     <span>BAŠTA · ${tables.length} STOLOVA</span>
+    </div>
+   </div>
+  `;
+ }
 }
-function showFloor(area){currentArea=area;renderFloorMap()}
+
+function showFloor(area){
+ currentArea=area;
+ renderFloorMap();
+}
+
+/* DETALJI STOLA */
 function openTableInfo(tableId){
-    const table=venueTables.find(t=>t.id===tableId);
-    if(!table)return;
+ const table=venueTables.find(t=>t.id===tableId);
+ if(!table)return;
 
-    const tableOrders=orders.filter(o=>o.table_id
-        ?String(o.table_id)===String(table.id)
-        :String(o.table_number)===String(table.table_number));
+ const tableOrders=getActiveTableOrders(table);
 
-    $("tableInfoTitle").textContent="STO "+table.table_number;
-    $("tableInfoFloor").textContent=(table.area||"").replaceAll("_"," ");
-    $("tableInfoOrders").innerHTML=tableOrders.length?tableOrders.map(o=>`
-        <div class="table-order">
-            <strong>${statusName(o.status)}</strong>
-            <p>${formatTime(o.created_at)} · ${formatMoney(o.total)}</p>
-        </div>`).join(""):"<p>Nema porudžbina za ovaj sto.</p>";
+ $("tableInfoTitle").textContent="STO "+table.table_number;
+ $("tableInfoFloor").textContent=(table.area||"")
+  .replaceAll("_"," ").toUpperCase();
 
-    $("tableInfoModal").classList.remove("hidden");
+ if(tableOrders.length){
+  $("tableInfoOrders").innerHTML=tableOrders.map(o=>`
+   <div class="table-order">
+    <strong>${isWaiterRequest(o)?"POZIV OSOBLJU":statusName(o.status)}</strong>
+    <p>${formatTime(o.created_at)}${!isWaiterRequest(o)?" · "+formatMoney(o.total):""}</p>
+    ${renderOrderItems(o.items)}
+   </div>
+  `).join("");
+ }else{
+  $("tableInfoOrders").innerHTML=`
+   <div class="empty">
+    Sto je trenutno slobodan.
+    <p>Nema aktivnih porudžbina.</p>
+   </div>
+  `;
+ }
+
+ $("tableInfoModal").classList.remove("hidden");
 }
-function closeTableInfo(){$("tableInfoModal").classList.add("hidden")}
-function savePDF(){if(currentPage==="completed")window.print()}
+
+function closeTableInfo(){
+ $("tableInfoModal").classList.add("hidden");
+}
+
+function savePDF(){
+ if(currentPage==="completed")window.print();
+}
+
+/* REALTIME */
 function configureRealtime(){
-    if(realtimeChannel)db.removeChannel(realtimeChannel);
-    realtimeChannel=db.channel("orders-"+currentVenueId)
-        .on("postgres_changes",{
-            event:"*",schema:"public",table:"orders",
-            filter:"venue_id=eq."+currentVenueId
-        },()=>loadOrders()).subscribe();
+ if(realtimeChannel)db.removeChannel(realtimeChannel);
+
+ realtimeChannel=db.channel("orders-"+currentVenueId)
+  .on(
+   "postgres_changes",
+   {
+    event:"*",
+    schema:"public",
+    table:"orders",
+    filter:"venue_id=eq."+currentVenueId
+   },
+   ()=>loadOrders()
+  )
+  .subscribe();
 }
 
+/* GLOBAL FUNCTIONS */
 window.login=login;
 window.logout=logout;
 window.showPage=showPage;
 window.updateStatus=updateStatus;
 window.setPayment=setPayment;
+window.deleteWaiterRequest=deleteWaiterRequest;
 window.deleteOrder=deleteOrder;
 window.deleteAllCompletedOrders=deleteAllCompletedOrders;
 window.showFloor=showFloor;
 window.openTableInfo=openTableInfo;
 window.closeTableInfo=closeTableInfo;
 window.savePDF=savePDF;
+window.closeCustomConfirm=closeCustomConfirm;
 
 db.auth.onAuthStateChange((event,session)=>{
-    if(event==="SIGNED_OUT"){
-        currentUser=null;currentVenueId=null;currentRole=null;
-        showLogin();
-    }
-    if(event==="SIGNED_IN"&&session&&!currentVenueId){
-        currentUser=session.user;
-        setTimeout(()=>loadMembership(),0);
-    }
+ if(event==="SIGNED_OUT"){
+  currentUser=null;
+  currentVenueId=null;
+  currentRole=null;
+  currentVenueName="";
+  orders=[];
+  venueTables=[];
+  showLogin();
+ }
+
+ if(event==="SIGNED_IN"&&session&&!currentVenueId){
+  currentUser=session.user;
+  setTimeout(()=>loadMembership(),0);
+ }
 });
+
 checkSession();
 </script>
+
 </body>
 </html>
