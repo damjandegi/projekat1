@@ -1319,7 +1319,7 @@ function savePDF(){
 
 
 /* SMENE, STATISTIKA I EVIDENCIJA ZAPOSLENIH */
-let cashShifts=[],currentCashShift=null;
+let cashShifts=[],currentCashShift=null,cashShiftUserNames=new Map();
 function loadBusinessPage(){
  loadCashShifts();
  if(["owner","admin"].includes(currentRole)){$("businessAnalytics").classList.remove("hidden");$("employeeActivityCard").classList.remove("hidden");renderBusinessAnalytics();loadEmployeeActivity();}
@@ -1330,7 +1330,14 @@ async function loadCashShifts(){
  $("cashShiftCurrent").textContent="Učitavanje smene...";
  const r=await db.from("cash_shifts").select("*").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}).limit(30);
  if(r.error){$("cashShiftCurrent").textContent="Greška pri učitavanju smena: "+r.error.message;return;}
- cashShifts=r.data||[];currentCashShift=cashShifts.find(x=>x.status==="open")||null;renderCashShifts();
+ cashShifts=r.data||[];currentCashShift=cashShifts.find(x=>x.status==="open")||null;
+ const userIds=[...new Set(cashShifts.flatMap(x=>[x.opened_by,x.closed_by]).filter(Boolean))];
+ cashShiftUserNames=new Map();
+ if(["owner","admin"].includes(currentRole)&&userIds.length){
+  const pr=await db.from("profiles").select("user_id,display_name").in("user_id",userIds);
+  (pr.data||[]).forEach(x=>cashShiftUserNames.set(x.user_id,x.display_name||"Zaposleni"));
+ }else if(currentUser){cashShiftUserNames.set(currentUser.id,currentUser.email||"Ja");}
+ renderCashShifts();
 }
 function renderCashShifts(){
  const status=$("cashShiftStatus"),current=$("cashShiftCurrent"),openForm=$("cashShiftOpenForm"),closeForm=$("cashShiftCloseForm");
@@ -1343,8 +1350,8 @@ function renderCashShifts(){
   openForm.classList.remove("hidden");closeForm.classList.add("hidden");
  }
  if(!cashShifts.length){$("cashShiftHistory").innerHTML="<p class=\"inventory-muted\">Još nema evidentiranih smena.</p>";return;}
- const rows=cashShifts.map(x=>"<tr><td>"+new Date(x.opened_at).toLocaleString("sr-RS")+"</td><td>"+(x.closed_at?new Date(x.closed_at).toLocaleString("sr-RS"):"—")+"</td><td>"+formatMoney(x.opening_cash)+"</td><td>"+(x.cash_sales===null?"—":formatMoney(x.cash_sales))+"</td><td>"+(x.expected_cash===null?"—":formatMoney(x.expected_cash))+"</td><td>"+(x.counted_cash===null?"—":formatMoney(x.counted_cash))+"</td><td>"+(x.difference===null?"—":formatMoney(x.difference))+"</td><td>"+(x.status==="open"?"OTVORENA":"ZATVORENA")+"</td></tr>").join("");
- $("cashShiftHistory").innerHTML="<h4 style=\"margin-bottom:10px\">ISTORIJA SMENA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>OTVORENA</th><th>ZATVORENA</th><th>POČETNO</th><th>PROMET U KEŠU</th><th>OČEKIVANO</th><th>PREBROJANO</th><th>RAZLIKA</th><th>STATUS</th></tr></thead><tbody>"+rows+"</tbody></table></div>";
+ const rows=cashShifts.map(x=>"<tr><td>"+new Date(x.opened_at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(cashShiftUserNames.get(x.opened_by)||"Zaposleni")+"</td><td>"+(x.closed_at?new Date(x.closed_at).toLocaleString("sr-RS"):"—")+"</td><td>"+escapeHtml(cashShiftUserNames.get(x.closed_by)||"—")+"</td><td>"+formatMoney(x.opening_cash)+"</td><td>"+(x.cash_sales===null?"—":formatMoney(x.cash_sales))+"</td><td>"+(x.expected_cash===null?"—":formatMoney(x.expected_cash))+"</td><td>"+(x.counted_cash===null?"—":formatMoney(x.counted_cash))+"</td><td>"+(x.difference===null?"—":formatMoney(x.difference))+"</td><td>"+(x.status==="open"?"OTVORENA":"ZATVORENA")+"</td></tr>").join("");
+ $("cashShiftHistory").innerHTML="<h4 style=\"margin-bottom:10px\">ISTORIJA SMENA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>OTVORENA</th><th>OTVORIO</th><th>ZATVORENA</th><th>ZATVORIO</th><th>POČETNO</th><th>PROMET U KEŠU</th><th>OČEKIVANO</th><th>PREBROJANO</th><th>RAZLIKA</th><th>STATUS</th></tr></thead><tbody>"+rows+"</tbody></table></div>";
 }
 async function openCashShift(){
  if(!currentVenueId||currentCashShift)return;
@@ -1411,10 +1418,10 @@ async function loadEmployeeActivity(){
  if(r.error){host.textContent="Greška pri učitavanju aktivnosti: "+r.error.message;return;}
  const ids=[...new Set((r.data||[]).map(x=>x.user_id).filter(Boolean))],pr=ids.length?await db.from("profiles").select("user_id,display_name").in("user_id",ids):{data:[]};
  const names=new Map((pr.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
- const labels={created:"Kreirana porudžbina",accepted:"Prihvaćena",preparing:"Početak pripreme",completed:"Završena",payment:"Naplata",cancelled:"Otkazana",status_changed:"Promena statusa"};
+ const labels={created:"Kreirana porudžbina",accepted:"Prihvaćena",preparing:"Početak pripreme",completed:"Završena",payment:"Naplata",cancelled:"Otkazana",status_changed:"Promena statusa",deleted:"Obrisana porudžbina"};
  const rows=(r.data||[]).map(x=>{
   const order=orders.find(o=>o.id===x.order_id);
-  return "<tr><td>"+new Date(x.created_at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.user_id)||(x.user_id?"Korisnik":"Gost / QR"))+"</td><td>"+escapeHtml(labels[x.action]||x.action)+"</td><td>"+escapeHtml(order?.table_number||"—")+"</td><td>"+escapeHtml([x.old_value,x.new_value].filter(Boolean).join(" → ")||"—")+"</td></tr>";
+  return "<tr><td>"+new Date(x.created_at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.user_id)||(x.user_id?"Korisnik":"Gost / QR"))+"</td><td>"+escapeHtml(labels[x.action]||x.action)+"</td><td>"+escapeHtml(order?.table_number||(x.action==="deleted"?x.old_value:"—")||"—")+"</td><td>"+escapeHtml([x.old_value,x.new_value].filter(Boolean).join(" → ")||"—")+"</td></tr>";
  }).join("");
  host.innerHTML=rows?"<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>PROMENA</th></tr></thead><tbody>"+rows+"</tbody></table></div>":"<p class=\"inventory-muted\">Još nema zabeleženih aktivnosti.</p>";
 }
