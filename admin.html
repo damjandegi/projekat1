@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mandem Bar | POS</title>
+<title>POS Sistem | Upravljanje</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -286,8 +286,8 @@ input:focus{border-color:var(--gold)}
 <section id="loginPanel" class="login-screen">
  <div class="login-card">
   <div class="brand">
-   <div class="brand-mark">M</div>
-   <h1>MANDEM BAR</h1>
+   <div class="brand-mark">P</div>
+   <h1>POS SISTEM</h1>
    <p>POINT OF SALE SYSTEM</p>
   </div>
   <h2>Prijava osoblja</h2>
@@ -301,7 +301,7 @@ input:focus{border-color:var(--gold)}
 <section id="dashboard" class="app hidden">
  <header class="header">
   <div class="header-brand">
-   <div class="header-logo">M</div>
+   <div class="header-logo">P</div>
    <div><h2 id="venueTitle">MANDEM BAR</h2><small>POS MANAGEMENT SYSTEM</small></div>
   </div>
   <div class="user-area">
@@ -317,6 +317,7 @@ input:focus{border-color:var(--gold)}
    <button id="completedPageButton" class="nav-btn" onclick="showPage('completed')"><span class="nav-icon">✓</span> ZAVRŠENE</button>
    <button id="mapPageButton" class="nav-btn" onclick="showPage('map')"><span class="nav-icon">▦</span> MAPA STOLOVA</button>
    <button id="inventoryPageButton" class="nav-btn hidden" onclick="showPage('inventory')"><span class="nav-icon">▤</span> INVENTAR</button>
+   <button id="businessPageButton" class="nav-btn hidden" onclick="showPage('business')"><span class="nav-icon">◫</span> POSLOVANJE</button>
   </aside>
 
   <main class="content">
@@ -360,6 +361,7 @@ input:focus{border-color:var(--gold)}
       <div><label for="invType">Vrsta</label><select id="invType"><option value="finished">Gotov proizvod</option><option value="ingredient">Sirovina</option></select></div>
       <div><label for="invUnit">Jedinica mere</label><input id="invUnit" required maxlength="24" placeholder="kom, ml, g, kg"></div>
       <div><label for="invMin">Minimalna zaliha</label><input id="invMin" type="number" min="0" step="0.001" value="0"></div>
+      <div><label for="invCostPrice">Nabavna cena po jedinici (RSD)</label><input id="invCostPrice" type="number" min="0" step="0.0001" placeholder="Opciono"></div>
       <div><label for="invInitial">Početna količina</label><input id="invInitial" type="number" min="0" step="0.001" value="0"></div>
       <div><label for="invNotes">Napomena</label><input id="invNotes" maxlength="500" placeholder="Dobavljač, pakovanje..."></div>
       <div><button class="primary" type="submit">DODAJ U INVENTAR</button></div>
@@ -383,7 +385,7 @@ input:focus{border-color:var(--gold)}
      <div id="inventoryConsumption"><p class="inventory-muted">Učitavanje izveštaja...</p></div>
     </div>
     <div class="inventory-card">
-     <h3>DNEVNA POTROŠNJA — POSLEDNJIH 30 DANA</h3>
+     <div class="inventory-purchase-heading"><h3>DNEVNA POTROŠNJA — POSLEDNJIH 30 DANA</h3><button type="button" class="secondary" onclick="printInventoryDailyConsumption()">↓ PDF / ŠTAMPA</button></div>
      <div id="inventoryDailyConsumption"><p class="inventory-muted">Učitavanje dnevnog izveštaja...</p></div>
     </div>
     <div class="inventory-card">
@@ -398,6 +400,30 @@ input:focus{border-color:var(--gold)}
      <div id="inventoryRecipes" style="margin-top:16px"></div>
     </div>
     <div class="inventory-card"><h3>ISTORIJA PROMENA ZALIHA</h3><div id="inventoryHistory" class="inventory-history"><p class="inventory-muted">Učitavanje istorije...</p></div></div>
+   </section>
+   <section id="businessPanel" class="inventory-section hidden">
+    <div class="inventory-card">
+     <div class="inventory-purchase-heading"><h3>SMENA I KASA</h3><span id="cashShiftStatus" class="inventory-pill">UČITAVANJE...</span></div>
+     <div id="cashShiftCurrent" class="inventory-muted" style="margin:12px 0">Učitavanje smene...</div>
+     <div id="cashShiftOpenForm" class="inventory-form">
+      <div><label for="cashShiftOpening">Početni novac u kasi (RSD)</label><input id="cashShiftOpening" type="number" min="0" step="0.01" value="0"></div>
+      <div style="align-self:end"><button class="primary" type="button" onclick="openCashShift()">OTVORI SMENU</button></div>
+     </div>
+     <div id="cashShiftCloseForm" class="inventory-form hidden" style="margin-top:14px">
+      <div><label for="cashShiftCounted">Prebrojan novac u kasi (RSD)</label><input id="cashShiftCounted" type="number" min="0" step="0.01" placeholder="Unesi stvarno stanje"></div>
+      <div><label for="cashShiftNotes">Napomena</label><input id="cashShiftNotes" maxlength="500" placeholder="Opciono"></div>
+      <div style="align-self:end"><button class="danger" type="button" onclick="closeCashShift()">ZAKLJUČI SMENU</button></div>
+     </div>
+     <div id="cashShiftHistory" style="margin-top:18px"></div>
+    </div>
+    <div id="businessAnalytics" class="inventory-card">
+     <div class="inventory-purchase-heading"><h3>NAPREDNA STATISTIKA</h3><select id="analyticsPeriod" onchange="renderBusinessAnalytics()" style="max-width:180px"><option value="7">Poslednjih 7 dana</option><option value="30" selected>Poslednjih 30 dana</option><option value="90">Poslednjih 90 dana</option><option value="all">Sve vreme</option></select></div>
+     <div id="businessAnalyticsContent" class="inventory-muted" style="margin-top:14px">Učitavanje statistike...</div>
+    </div>
+    <div id="employeeActivityCard" class="inventory-card">
+     <h3>AKTIVNOST ZAPOSLENIH</h3>
+     <div id="employeeActivity" class="inventory-muted">Učitavanje aktivnosti...</div>
+    </div>
    </section>
    </div>
   </main>
@@ -515,6 +541,7 @@ function showDashboard(){
  $("completedPageButton").style.display="";
  $("mapPageButton").style.display="";
  $("inventoryPageButton").classList.toggle("hidden",!["owner","admin"].includes(currentRole));
+ $("businessPageButton").classList.toggle("hidden",!["owner","admin","staff"].includes(currentRole));
 
  showPage(["owner","admin"].includes(currentRole)?"completed":"active");
 }
@@ -620,15 +647,17 @@ async function loadVenueName(){
 }
 
 function showPage(page){
- if(!["active","completed","map","inventory"].includes(page))return;
+ if(!["active","completed","map","inventory","business"].includes(page))return;
  if(page==="inventory"&&!["owner","admin"].includes(currentRole))return;
+ if(page==="business"&&!["owner","admin","staff"].includes(currentRole))return;
 
  currentPage=page;
 
- $("orders").classList.toggle("hidden",page==="map"||page==="inventory");
+ $("orders").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business");
  $("mapPanel").classList.toggle("hidden",page!=="map");
  $("inventoryPanel").classList.toggle("hidden",page!=="inventory");
- $("stats").classList.toggle("hidden",page==="map"||page==="inventory");
+ $("businessPanel").classList.toggle("hidden",page!=="business");
+ $("stats").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business");
 
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active-page"));
 
@@ -636,7 +665,8 @@ function showPage(page){
   active:"activePageButton",
   completed:"completedPageButton",
   map:"mapPageButton",
-  inventory:"inventoryPageButton"
+  inventory:"inventoryPageButton",
+  business:"businessPageButton"
  })[page];
 
  $(button)?.classList.add("active-page");
@@ -645,14 +675,16 @@ function showPage(page){
   active:"AKTIVNE PORUDŽBINE",
   completed:"ZAVRŠENE PORUDŽBINE",
   map:"MAPA STOLOVA",
-  inventory:"INVENTAR"
+  inventory:"INVENTAR",
+  business:"SMENE I POSLOVANJE"
  })[page];
 
  $("pageSubtitle").textContent=({
   active:"Porudžbine i pozivi koji čekaju osoblje",
   completed:"Istorija isključivo završenih porudžbina",
   map:"Interaktivni tlocrt lokala",
-  inventory:"Zalihe, normativi i istorija promena"
+  inventory:"Zalihe, normativi i istorija promena",
+  business:"Zaključivanje kase, rezultati i evidencija rada"
  })[page];
 
  $("pdfButton").classList.toggle("hidden",page!=="completed");
@@ -664,6 +696,7 @@ function showPage(page){
  renderOrders();
  renderFloorMap();
  if(page==="inventory")loadInventory();
+ if(page==="business")loadBusinessPage();
 }
 
 async function loadOrders(){
@@ -1408,7 +1441,7 @@ async function createInventoryItem(event){
  if(!name||!unit||initial<0||min<0){alert("Proveri naziv, jedinicu i količine.");return;}
  const {data,error}=await db.from("inventory_items").insert({
   venue_id:currentVenueId,name,stock_type:$("invType").value,unit,
-  quantity:0,min_quantity:min,notes:$("invNotes").value.trim()||null
+  quantity:0,min_quantity:min,cost_price:$("invCostPrice").value===""?null:Number($("invCostPrice").value),notes:$("invNotes").value.trim()||null
  }).select("id").single();
  if(error){alert("Artikal nije dodat: "+error.message);return;}
  if(initial>0){
@@ -1416,7 +1449,7 @@ async function createInventoryItem(event){
   if(stock.error){alert("Artikal je dodat, ali početno stanje nije upisano: "+stock.error.message);}
  }
  $("inventoryItemForm").reset();
- $("invMin").value="0";$("invInitial").value="0";
+ $("invMin").value="0";$("invInitial").value="0";$("invCostPrice").value="";
  await loadInventory();
 }
 async function changeInventoryStock(itemId,direction){
@@ -1522,7 +1555,7 @@ function printInventoryPurchaseList(){
  if(!host)return;
  const printWindow=window.open("","_blank","width=900,height=700");
  if(!printWindow){alert("Dozvoli iskačuće prozore da bi štampao listu.");return;}
- printWindow.document.write('<!doctype html><html lang="sr"><head><meta charset="UTF-8"><title>Mandem Bar - Lista za nabavku</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin-bottom:4px}p{color:#444}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:10px;text-align:left}th{background:#eee}</style></head><body><h1>MANDEM BAR</h1><h2>LISTA ZA NABAVKU</h2><p>Datum: '+new Date().toLocaleDateString("sr-RS")+'</p>'+host.innerHTML+'</body></html>');
+ printWindow.document.write('<!doctype html><html lang="sr"><head><meta charset="UTF-8"><title>POS sistem - Lista za nabavku</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin-bottom:4px}p{color:#444}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:10px;text-align:left}th{background:#eee}</style></head><body><h1>POS SISTEM</h1><h2>LISTA ZA NABAVKU</h2><p>Datum: '+new Date().toLocaleDateString("sr-RS")+'</p>'+host.innerHTML+'</body></html>');
  printWindow.document.close();printWindow.focus();printWindow.print();
 }
 
@@ -1644,6 +1677,9 @@ window.deactivateInventoryItem=deactivateInventoryItem;
 window.saveInventoryRecipe=saveInventoryRecipe;
 window.deleteInventoryRecipe=deleteInventoryRecipe;
 window.printInventoryPurchaseList=printInventoryPurchaseList;
+window.printInventoryDailyConsumption=printInventoryDailyConsumption;
+window.openCashShift=openCashShift;
+window.closeCashShift=closeCashShift;
 
 $("cashPaymentReceived").addEventListener("input",updateCashPaymentChange);
 
