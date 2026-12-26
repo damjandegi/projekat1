@@ -1317,6 +1317,114 @@ function savePDF(){
  if(currentPage==="completed")window.print();
 }
 
+
+/* SMENE, STATISTIKA I EVIDENCIJA ZAPOSLENIH */
+let cashShifts=[],currentCashShift=null;
+function loadBusinessPage(){
+ loadCashShifts();
+ if(["owner","admin"].includes(currentRole)){renderBusinessAnalytics();loadEmployeeActivity();}
+ else{$("businessAnalytics").classList.add("hidden");$("employeeActivityCard").classList.add("hidden");}
+}
+async function loadCashShifts(){
+ if(!currentVenueId)return;
+ $("cashShiftCurrent").textContent="Učitavanje smene...";
+ const r=await db.from("cash_shifts").select("*").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}).limit(30);
+ if(r.error){$("cashShiftCurrent").textContent="Greška pri učitavanju smena: "+r.error.message;return;}
+ cashShifts=r.data||[];currentCashShift=cashShifts.find(x=>x.status==="open")||null;renderCashShifts();
+}
+function renderCashShifts(){
+ const status=$("cashShiftStatus"),current=$("cashShiftCurrent"),openForm=$("cashShiftOpenForm"),closeForm=$("cashShiftCloseForm");
+ if(currentCashShift){
+  status.textContent="SMENA JE OTVORENA";
+  current.innerHTML="<strong>Otvorena:</strong> "+new Date(currentCashShift.opened_at).toLocaleString("sr-RS")+" · <strong>Početni novac:</strong> "+formatMoney(currentCashShift.opening_cash);
+  openForm.classList.add("hidden");closeForm.classList.remove("hidden");
+ }else{
+  status.textContent="NEMA OTVORENE SMENE";current.textContent="Trenutno nema otvorene smene. Unesi početni novac i otvori novu smenu.";
+  openForm.classList.remove("hidden");closeForm.classList.add("hidden");
+ }
+ if(!cashShifts.length){$("cashShiftHistory").innerHTML="<p class=\"inventory-muted\">Još nema evidentiranih smena.</p>";return;}
+ const rows=cashShifts.map(x=>"<tr><td>"+new Date(x.opened_at).toLocaleString("sr-RS")+"</td><td>"+(x.closed_at?new Date(x.closed_at).toLocaleString("sr-RS"):"—")+"</td><td>"+formatMoney(x.opening_cash)+"</td><td>"+(x.cash_sales===null?"—":formatMoney(x.cash_sales))+"</td><td>"+(x.expected_cash===null?"—":formatMoney(x.expected_cash))+"</td><td>"+(x.counted_cash===null?"—":formatMoney(x.counted_cash))+"</td><td>"+(x.difference===null?"—":formatMoney(x.difference))+"</td><td>"+(x.status==="open"?"OTVORENA":"ZATVORENA")+"</td></tr>").join("");
+ $("cashShiftHistory").innerHTML="<h4 style=\"margin-bottom:10px\">ISTORIJA SMENA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>OTVORENA</th><th>ZATVORENA</th><th>POČETNO</th><th>PROMET U KEŠU</th><th>OČEKIVANO</th><th>PREBROJANO</th><th>RAZLIKA</th><th>STATUS</th></tr></thead><tbody>"+rows+"</tbody></table></div>";
+}
+async function openCashShift(){
+ if(!currentVenueId||currentCashShift)return;
+ const opening=Number($("cashShiftOpening").value||0);
+ if(!Number.isFinite(opening)||opening<0){alert("Unesi ispravan početni iznos.");return;}
+ const button=$("cashShiftOpenForm").querySelector("button");button.disabled=true;
+ const r=await db.rpc("open_cash_shift",{p_venue_id:currentVenueId,p_opening_cash:opening});button.disabled=false;
+ if(r.error){alert("Smena nije otvorena: "+r.error.message);return;}
+ $("cashShiftOpening").value="0";await loadCashShifts();
+}
+async function closeCashShift(){
+ if(!currentCashShift)return;
+ const raw=$("cashShiftCounted").value,counted=Number(raw);
+ if(raw===""||!Number.isFinite(counted)||counted<0){alert("Unesi prebrojan iznos iz kase.");return;}
+ if(!await siteConfirm("Zaključiti smenu? Obračun će biti sačuvan u istoriji.","ZAKLJUČIVANJE SMENE"))return;
+ const button=$("cashShiftCloseForm").querySelector("button");button.disabled=true;
+ const r=await db.rpc("close_cash_shift",{p_shift_id:currentCashShift.id,p_counted_cash:counted,p_notes:$("cashShiftNotes").value.trim()||null});button.disabled=false;
+ if(r.error){alert("Smena nije zaključena: "+r.error.message);return;}
+ const d=r.data||{};
+ alert("Smena je zaključena.\nOčekivano stanje: "+formatMoney(d.expected_cash)+"\nPrebrojano: "+formatMoney(d.counted_cash)+"\nRazlika: "+formatMoney(d.difference));
+ $("cashShiftCounted").value="";$("cashShiftNotes").value="";await loadCashShifts();
+}
+async function renderBusinessAnalytics(){
+ const host=$("businessAnalyticsContent");if(!host||!["owner","admin"].includes(currentRole))return;
+ host.textContent="Računanje statistike...";
+ const period=$("analyticsPeriod").value,start=new Date();if(period!=="all")start.setDate(start.getDate()-Number(period));
+ const completed=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&(period==="all"||new Date(o.created_at)>=start));
+ const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0),byDay=new Map(),byItem=new Map();
+ completed.forEach(order=>{
+  const d=new Date(order.created_at),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  byDay.set(day,(byDay.get(day)||0)+Number(order.total||0));
+  (Array.isArray(order.items)?order.items:[]).forEach(item=>{
+   const id=item.id||item.name||"unknown",row=byItem.get(id)||{name:item.name||"Artikal",quantity:0,revenue:0};
+   const qty=Number(item.quantity||1);row.quantity+=qty;row.revenue+=Number(item.price||0)*qty;byItem.set(id,row);
+  });
+ });
+ const results=await Promise.all([
+  db.from("inventory_recipes").select("menu_item_id,inventory_item_id,quantity_per_item").eq("venue_id",currentVenueId),
+  db.from("inventory_items").select("id,cost_price").eq("venue_id",currentVenueId)
+ ]);
+ if(results[0].error||results[1].error){host.textContent="Greška pri učitavanju nabavnih cena.";return;}
+ const costs=new Map((results[1].data||[]).map(x=>[x.id,x.cost_price===null?null:Number(x.cost_price)])),costByMenu=new Map();
+ (results[0].data||[]).forEach(r=>{
+  const cost=costs.get(r.inventory_item_id),row=costByMenu.get(r.menu_item_id)||{cost:0,complete:true};
+  if(cost===null||cost===undefined)row.complete=false;else row.cost+=Number(r.quantity_per_item)*cost;
+  costByMenu.set(r.menu_item_id,row);
+ });
+ const ids=[...byItem.keys()].filter(id=>/^[0-9a-f-]{36}$/i.test(String(id)));
+ const nameResult=ids.length?await db.from("menu_items").select("id,name").in("id",ids):{data:[],error:null};
+ const names=new Map((nameResult.data||[]).map(x=>[x.id,x.name]));
+ const ranked=[...byItem.entries()].map(entry=>{
+  const id=entry[0],row=entry[1],cost=costByMenu.get(id),known=!!cost&&cost.complete,costTotal=known?cost.cost*row.quantity:null;
+  return {name:names.get(id)||row.name,quantity:row.quantity,revenue:row.revenue,margin:known?row.revenue-costTotal:null};
+ }).sort((a,b)=>b.quantity-a.quantity);
+ const margin=ranked.filter(x=>x.margin!==null).reduce((sum,x)=>sum+x.margin,0);
+ const days=[...byDay.entries()].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,14);
+ const productRows=ranked.length?ranked.slice(0,20).map(x=>"<tr><td><strong>"+escapeHtml(x.name)+"</strong></td><td>"+x.quantity+"</td><td>"+formatMoney(x.revenue)+"</td><td>"+(x.margin===null?"NEMA NABAVNIH CENA":formatMoney(x.margin))+"</td></tr>").join(""):"<tr><td colspan=\"4\">Nema prodaje u izabranom periodu.</td></tr>";
+ const dayRows=days.length?days.map(x=>"<tr><td>"+x[0].split("-").reverse().join(".")+"</td><td>"+formatMoney(x[1])+"</td></tr>").join(""):"<tr><td colspan=\"2\">Nema podataka.</td></tr>";
+ host.innerHTML="<div class=\"stats\" style=\"margin-bottom:16px\"><div class=\"stat green\"><span>PROMET ZAVRŠENIH PORUDŽBINA</span><strong>"+formatMoney(revenue)+"</strong></div><div class=\"stat blue\"><span>BROJ PORUDŽBINA</span><strong>"+completed.length+"</strong></div><div class=\"stat gold\"><span>BRUTO MARŽA — POZNATI NORMATIVI</span><strong>"+formatMoney(margin)+"</strong></div></div><p class=\"inventory-muted\" style=\"margin-bottom:12px\">Marža se računa samo za artikle sa unetom nabavnom cenom svih sastojaka u normativu. Nepoznate nabavne cene nisu procenjene.</p><h4>NAJPRODAVANIJI ARTIKLI</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>ARTIKAL</th><th>KOLIČINA</th><th>PROMET</th><th>BRUTO MARŽA</th></tr></thead><tbody>"+productRows+"</tbody></table></div><h4 style=\"margin:18px 0 8px\">PROMET PO DANIMA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>DATUM</th><th>PROMET</th></tr></thead><tbody>"+dayRows+"</tbody></table></div>";
+}
+async function loadEmployeeActivity(){
+ const host=$("employeeActivity");if(!host||!["owner","admin"].includes(currentRole))return;
+ const r=await db.from("order_activity").select("id,order_id,user_id,action,old_value,new_value,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(100);
+ if(r.error){host.textContent="Greška pri učitavanju aktivnosti: "+r.error.message;return;}
+ const ids=[...new Set((r.data||[]).map(x=>x.user_id).filter(Boolean))],pr=ids.length?await db.from("profiles").select("user_id,display_name").in("user_id",ids):{data:[]};
+ const names=new Map((pr.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
+ const labels={created:"Kreirana porudžbina",accepted:"Prihvaćena",preparing:"Početak pripreme",completed:"Završena",payment:"Naplata",cancelled:"Otkazana",status_changed:"Promena statusa"};
+ const rows=(r.data||[]).map(x=>{
+  const order=orders.find(o=>o.id===x.order_id);
+  return "<tr><td>"+new Date(x.created_at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.user_id)||(x.user_id?"Korisnik":"Gost / QR"))+"</td><td>"+escapeHtml(labels[x.action]||x.action)+"</td><td>"+escapeHtml(order?.table_number||"—")+"</td><td>"+escapeHtml([x.old_value,x.new_value].filter(Boolean).join(" → ")||"—")+"</td></tr>";
+ }).join("");
+ host.innerHTML=rows?"<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>PROMENA</th></tr></thead><tbody>"+rows+"</tbody></table></div>":"<p class=\"inventory-muted\">Još nema zabeleženih aktivnosti.</p>";
+}
+function printInventoryDailyConsumption(){
+ const host=$("inventoryDailyConsumption");if(!host||!host.querySelector("table")){alert("Nema dnevne potrošnje za štampu.");return;}
+ const w=window.open("","_blank","width=900,height=700");if(!w){alert("Dozvoli iskačuće prozore da bi sačuvao PDF.");return;}
+ w.document.write("<!doctype html><html lang=\"sr\"><head><meta charset=\"UTF-8\"><title>POS sistem - Dnevna potrošnja</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin-bottom:4px}h2{margin-top:18px}p{color:#444}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:10px;text-align:left}th{background:#eee}</style></head><body><h1>POS SISTEM</h1><h2>DNEVNA POTROŠNJA — POSLEDNJIH 30 DANA</h2><p>Datum štampe: "+new Date().toLocaleString("sr-RS")+"</p>"+host.innerHTML+"</body></html>");
+ w.document.close();w.focus();w.print();
+}
+
 /* REALTIME */
 function configureRealtime(){
  if(realtimeChannel)db.removeChannel(realtimeChannel);
