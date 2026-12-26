@@ -1,5 +1,3 @@
-
-<!DOCTYPE html>
 <html lang="sr">
 <head>
 <meta charset="UTF-8">
@@ -147,6 +145,41 @@ input:focus{border-color:var(--gold)}
 .table-order{background:var(--panel2);padding:13px;border-radius:9px;margin-top:10px;border-left:3px solid var(--gold)}
 .table-close{width:100%;background:var(--gold);padding:12px;border-radius:8px;font-weight:bold}
 
+
+/* INVENTAR */
+.inventory-section{display:grid;gap:16px}
+.inventory-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;min-width:0}
+.inventory-card h3{color:var(--gold2);font-size:15px;margin-bottom:14px}
+.inventory-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+.inventory-form label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.inventory-form input,.inventory-form select{width:100%;padding:11px;margin:0;background:#0d1118;border:1px solid var(--border);color:white;border-radius:8px;min-width:0}
+.inventory-form button{min-height:40px}
+.inventory-table-wrap{overflow-x:auto}
+.inventory-table{width:100%;border-collapse:collapse;min-width:680px;font-size:12px}
+.inventory-table th,.inventory-table td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);vertical-align:middle}
+.inventory-table th{color:var(--muted);font-size:10px;letter-spacing:1px}
+.inventory-table td strong{color:var(--gold2)}
+.inventory-table .low-stock{color:#ff8c8c;font-weight:900}
+.inventory-inline{display:flex;gap:6px;align-items:center;min-width:150px}
+.inventory-inline input{width:82px;padding:8px;margin:0;background:#0d1118;border:1px solid var(--border);color:white;border-radius:7px}
+.inventory-inline button{padding:8px 9px;border-radius:7px;font-size:10px;font-weight:bold}
+.stock-add{background:#23794f;color:#fff}.stock-remove{background:#672d32;color:#fff}
+.inventory-muted{color:var(--muted);font-size:11px}
+.inventory-pill{display:inline-block;padding:5px 8px;border-radius:6px;background:#292f3b;color:#d6dce7;font-size:10px}
+.inventory-pill.low{background:#51272b;color:#ffaaaa}
+.inventory-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.inventory-actions button{padding:10px 12px;border-radius:8px;font-size:11px}
+.inventory-history{max-height:300px;overflow:auto}
+.recipe-builder{display:grid;gap:10px;margin-top:12px}
+.recipe-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,1fr) auto;gap:9px;align-items:end;padding:10px;background:#10151e;border:1px solid var(--border);border-radius:10px}
+.recipe-row label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.recipe-row select,.recipe-row input{width:100%;min-width:0;padding:10px;background:#0d1118;border:1px solid var(--border);color:white;border-radius:8px}
+.recipe-row button{min-height:39px;padding:8px 12px}
+.recipe-controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:520px){.recipe-row{grid-template-columns:1fr 1fr}.recipe-row .recipe-remove{grid-column:1/-1}}
+@media(max-width:900px){.inventory-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.inventory-form{grid-template-columns:1fr}}
+
 @media(max-width:900px){
  .layout{grid-template-columns:1fr;padding:15px}
  .sidebar{position:static;display:flex;gap:6px;overflow-x:auto}
@@ -270,6 +303,7 @@ input:focus{border-color:var(--gold)}
    <button id="activePageButton" class="nav-btn" onclick="showPage('active')"><span class="nav-icon">◷</span> AKTIVNE <span id="activeOrdersDot" class="notification-dot"></span></button>
    <button id="completedPageButton" class="nav-btn" onclick="showPage('completed')"><span class="nav-icon">✓</span> ZAVRŠENE</button>
    <button id="mapPageButton" class="nav-btn" onclick="showPage('map')"><span class="nav-icon">▦</span> MAPA STOLOVA</button>
+   <button id="inventoryPageButton" class="nav-btn hidden" onclick="showPage('inventory')"><span class="nav-icon">▤</span> INVENTAR</button>
   </aside>
 
   <main class="content">
@@ -299,9 +333,42 @@ input:focus{border-color:var(--gold)}
      <span><i class="legend-dot legend-partner"></i>Partner</span>
      <span><i class="legend-dot legend-request"></i>Zahtev</span>
     </div>
+    </div>
+   <section id="inventoryPanel" class="inventory-section hidden">
+    <div class="stats">
+     <div class="stat gold"><span>UKUPNO ARTIKALA</span><strong id="inventoryCount">0</strong></div>
+     <div class="stat blue"><span>GOTOVI PROIZVODI</span><strong id="finishedCount">0</strong></div>
+     <div class="stat green"><span>SIROVINE</span><strong id="ingredientCount">0</strong></div>
+    </div>
+    <div class="inventory-card">
+     <h3>DODAJ ARTIKAL U INVENTAR</h3>
+     <form id="inventoryItemForm" class="inventory-form" onsubmit="createInventoryItem(event)">
+      <div><label for="invName">Naziv</label><input id="invName" required maxlength="120" placeholder="npr. Coca-Cola 0.25"></div>
+      <div><label for="invType">Vrsta</label><select id="invType"><option value="finished">Gotov proizvod</option><option value="ingredient">Sirovina</option></select></div>
+      <div><label for="invUnit">Jedinica mere</label><input id="invUnit" required maxlength="24" placeholder="kom, ml, g, kg"></div>
+      <div><label for="invMin">Minimalna zaliha</label><input id="invMin" type="number" min="0" step="0.001" value="0"></div>
+      <div><label for="invInitial">Početna količina</label><input id="invInitial" type="number" min="0" step="0.001" value="0"></div>
+      <div><label for="invNotes">Napomena</label><input id="invNotes" maxlength="500" placeholder="Dobavljač, pakovanje..."></div>
+      <div><button class="primary" type="submit">DODAJ U INVENTAR</button></div>
+     </form>
+    </div>
+    <div class="inventory-card"><h3>STANJE ZALIHA</h3><div id="inventoryItems" class="inventory-table-wrap"><p class="inventory-muted">Učitavanje inventara...</p></div></div>
+    <div class="inventory-card">
+     <h3>RECEPTURE I NORMATIVI</h3>
+     <p class="inventory-muted" style="margin-bottom:13px">Poveži stavku menija sa gotovim proizvodom ili sirovinom. Potrošnja se knjiži kada porudžbina pređe u pripremu.</p>
+     <form id="inventoryRecipeForm" onsubmit="saveInventoryRecipe(event)">
+      <div style="max-width:420px"><label for="recipeMenuItem" style="display:block;color:var(--muted);font-size:11px;margin-bottom:5px">STAVKA MENIJA</label><select id="recipeMenuItem" required style="width:100%;padding:11px;background:#0d1118;border:1px solid var(--border);color:white;border-radius:8px"></select></div>
+      <div id="recipeRows" class="recipe-builder"></div>
+      <div class="recipe-controls"><button class="secondary" type="button" onclick="addRecipeRow()">+ DODAJ SASTOJAK</button><button class="primary" type="submit">SAČUVAJ SASTOJKE</button></div>
+      <p class="inventory-muted" style="margin-top:9px">Dodaj sve sastojke koji ulaze u jedno piće/jelo. Sačuvani sastojci se prikazuju ispod; postojeći normativ možeš ukloniti pojedinačno.</p>
+     </form>
+     <div id="inventoryRecipes" style="margin-top:16px"></div>
+    </div>
+    <div class="inventory-card"><h3>ISTORIJA PROMENA ZALIHA</h3><div id="inventoryHistory" class="inventory-history"><p class="inventory-muted">Učitavanje istorije...</p></div></div>
+   </section>
    </div>
   </main>
- </div>
+ 
 </section>
 
 <div id="tableInfoModal" class="modal hidden">
@@ -398,6 +465,7 @@ function showDashboard(){
  $("activePageButton").style.display="";
  $("completedPageButton").style.display="";
  $("mapPageButton").style.display="";
+ $("inventoryPageButton").classList.toggle("hidden",!["owner","admin"].includes(currentRole));
 
  showPage(["owner","admin"].includes(currentRole)?"completed":"active");
 }
@@ -503,20 +571,23 @@ async function loadVenueName(){
 }
 
 function showPage(page){
- if(!["active","completed","map"].includes(page))return;
+ if(!["active","completed","map","inventory"].includes(page))return;
+ if(page==="inventory"&&!["owner","admin"].includes(currentRole))return;
 
  currentPage=page;
 
- $("orders").classList.toggle("hidden",page==="map");
+ $("orders").classList.toggle("hidden",page==="map"||page==="inventory");
  $("mapPanel").classList.toggle("hidden",page!=="map");
- $("stats").classList.toggle("hidden",page==="map");
+ $("inventoryPanel").classList.toggle("hidden",page!=="inventory");
+ $("stats").classList.toggle("hidden",page==="map"||page==="inventory");
 
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active-page"));
 
  const button=({
   active:"activePageButton",
   completed:"completedPageButton",
-  map:"mapPageButton"
+  map:"mapPageButton",
+  inventory:"inventoryPageButton"
  })[page];
 
  $(button)?.classList.add("active-page");
@@ -524,13 +595,15 @@ function showPage(page){
  $("pageTitle").textContent=({
   active:"AKTIVNE PORUDŽBINE",
   completed:"ZAVRŠENE PORUDŽBINE",
-  map:"MAPA STOLOVA"
+  map:"MAPA STOLOVA",
+  inventory:"INVENTAR"
  })[page];
 
  $("pageSubtitle").textContent=({
   active:"Porudžbine i pozivi koji čekaju osoblje",
   completed:"Istorija isključivo završenih porudžbina",
-  map:"Interaktivni tlocrt lokala"
+  map:"Interaktivni tlocrt lokala",
+  inventory:"Zalihe, normativi i istorija promena"
  })[page];
 
  $("pdfButton").classList.toggle("hidden",page!=="completed");
@@ -541,6 +614,7 @@ function showPage(page){
 
  renderOrders();
  renderFloorMap();
+ if(page==="inventory")loadInventory();
 }
 
 async function loadOrders(){
@@ -1161,6 +1235,179 @@ function configureRealtime(){
   .subscribe();
 }
 
+
+/* INVENTAR */
+let inventoryItems=[],inventoryMenuItems=[],inventoryRecipes=[],inventoryMovements=[];
+
+function inventoryTypeName(type){
+ return type==="ingredient"?"SIROVINA":"GOTOV PROIZVOD";
+}
+function movementName(type){
+ return ({
+  restock:"DOPUNA ZALIHA",
+  adjustment:"KOREKCIJA",
+  order_deduction:"POTROŠNJA PORUDŽBINE",
+  order_return:"POVRAT ZALIHA"
+ })[type]||type;
+}
+async function loadInventory(){
+ if(!currentVenueId||!["owner","admin"].includes(currentRole))return;
+ $("inventoryItems").innerHTML='<p class="inventory-muted">Učitavanje inventara...</p>';
+ const [itemsRes,menuRes,recipesRes,movementsRes]=await Promise.all([
+  db.from("inventory_items").select("*").eq("venue_id",currentVenueId).eq("is_active",true).order("name"),
+  db.from("menu_items").select("id,name,category").eq("venue_id",currentVenueId).order("name"),
+  db.from("inventory_recipes").select("*").eq("venue_id",currentVenueId),
+  db.from("inventory_movements").select("*").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(60)
+ ]);
+ const failed=[itemsRes,menuRes,recipesRes,movementsRes].find(r=>r.error);
+ if(failed){
+  console.error(failed.error);
+  $("inventoryItems").innerHTML='<p class="empty">Greška pri učitavanju inventara: '+escapeHtml(failed.error.message)+'</p>';
+  return;
+ }
+ inventoryItems=itemsRes.data||[];
+ inventoryMenuItems=menuRes.data||[];
+ inventoryRecipes=recipesRes.data||[];
+ inventoryMovements=movementsRes.data||[];
+ renderInventory();
+}
+function renderInventory(){
+ $("inventoryCount").textContent=inventoryItems.length;
+ $("finishedCount").textContent=inventoryItems.filter(x=>x.stock_type==="finished").length;
+ $("ingredientCount").textContent=inventoryItems.filter(x=>x.stock_type==="ingredient").length;
+
+ if(!inventoryItems.length){
+  $("inventoryItems").innerHTML='<p class="empty">Inventar je prazan. Dodaj prvi artikal iznad.</p>';
+ }else{
+  $("inventoryItems").innerHTML=`<table class="inventory-table"><thead><tr>
+   <th>ARTIKAL</th><th>VRSTA</th><th>STANJE</th><th>MINIMUM</th><th>IZMENA STANJA</th><th>AKCIJA</th>
+  </tr></thead><tbody>${inventoryItems.map(item=>{
+   const low=Number(item.quantity)<=Number(item.min_quantity);
+   return `<tr>
+    <td><strong>${escapeHtml(item.name)}</strong><div class="inventory-muted">${escapeHtml(item.notes||"")}</div></td>
+    <td><span class="inventory-pill">${inventoryTypeName(item.stock_type)}</span></td>
+    <td class="${low?"low-stock":""}">${Number(item.quantity).toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(item.unit)} ${low?'<span class="inventory-pill low">NISKO</span>':""}</td>
+    <td>${Number(item.min_quantity).toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(item.unit)}</td>
+    <td><div class="inventory-inline"><input id="stock-${item.id}" type="number" min="0.001" step="0.001" placeholder="Količina"><button class="stock-add" onclick="changeInventoryStock('${item.id}',1)">+</button><button class="stock-remove" onclick="changeInventoryStock('${item.id}',-1)">−</button></div></td>
+    <td><button class="secondary" onclick="deactivateInventoryItem('${item.id}')">ARHIVIRAJ</button></td>
+   </tr>`;
+  }).join("")}</tbody></table>`;
+ }
+ const menuOptions=inventoryMenuItems.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("");
+ const selectedMenu=$("recipeMenuItem").value;
+ $("recipeMenuItem").innerHTML=menuOptions||'<option value="">Nema stavki menija</option>';
+ if(selectedMenu&&inventoryMenuItems.some(x=>x.id===selectedMenu))$("recipeMenuItem").value=selectedMenu;
+ if(!$("recipeRows").children.length)addRecipeRow();
+ [...document.querySelectorAll("#recipeRows .recipe-stock")].forEach(select=>{const keep=select.value;select.innerHTML=recipeInventoryOptions(keep);});
+ renderInventoryRecipes();
+ renderInventoryHistory();
+}
+async function createInventoryItem(event){
+ event.preventDefault();
+ if(!["owner","admin"].includes(currentRole))return;
+ const name=$("invName").value.trim(),unit=$("invUnit").value.trim();
+ const initial=Number($("invInitial").value||0);
+ const min=Number($("invMin").value||0);
+ if(!name||!unit||initial<0||min<0){alert("Proveri naziv, jedinicu i količine.");return;}
+ const {data,error}=await db.from("inventory_items").insert({
+  venue_id:currentVenueId,name,stock_type:$("invType").value,unit,
+  quantity:0,min_quantity:min,notes:$("invNotes").value.trim()||null
+ }).select("id").single();
+ if(error){alert("Artikal nije dodat: "+error.message);return;}
+ if(initial>0){
+  const stock=await db.rpc("adjust_inventory_stock",{p_inventory_item_id:data.id,p_delta:initial,p_reason:"Početno stanje"});
+  if(stock.error){alert("Artikal je dodat, ali početno stanje nije upisano: "+stock.error.message);}
+ }
+ $("inventoryItemForm").reset();
+ $("invMin").value="0";$("invInitial").value="0";
+ await loadInventory();
+}
+async function changeInventoryStock(itemId,direction){
+ const input=$("stock-"+itemId);
+ const amount=Number(input?.value||0);
+ if(!Number.isFinite(amount)||amount<=0){alert("Unesi količinu veću od nule.");return;}
+ const reason=direction>0?"Dopuna zaliha":"Korekcija / otpis";
+ const {error}=await db.rpc("adjust_inventory_stock",{
+  p_inventory_item_id:itemId,p_delta:amount*direction,p_reason:reason
+ });
+ if(error){alert("Stanje nije promenjeno: "+error.message);return;}
+ await loadInventory();
+}
+async function deactivateInventoryItem(itemId){
+ const item=inventoryItems.find(x=>x.id===itemId);
+ if(!item)return;
+ const confirmed=await siteConfirm("Artikal će biti arhiviran i više se neće nuditi za nove recepture. Istorija ostaje sačuvana.","ARHIVIRANJE ARTIKLA");
+ if(!confirmed)return;
+ const {error}=await db.from("inventory_items").update({is_active:false}).eq("id",itemId).eq("venue_id",currentVenueId);
+ if(error){alert("Arhiviranje nije uspelo: "+error.message);return;}
+ await loadInventory();
+}
+function recipeInventoryOptions(selectedId=""){
+ return '<option value="">Izaberi sastojak...</option>'+inventoryItems.map(x=>`<option value="${x.id}" ${x.id===selectedId?"selected":""}>${escapeHtml(x.name)} (${escapeHtml(x.unit)})</option>`).join("");
+}
+function addRecipeRow(selectedId="",quantity=""){
+ const host=$("recipeRows");
+ if(!host)return;
+ const row=document.createElement("div");
+ row.className="recipe-row";
+ row.innerHTML=`<div><label>SASTOJAK / ARTIKAL</label><select class="recipe-stock" required>${recipeInventoryOptions(selectedId)}</select></div><div><label>KOLIČINA PO KOMADU</label><input class="recipe-amount" type="number" min="0.001" step="0.001" required placeholder="npr. 40" value="${quantity}"></div><button class="danger recipe-remove" type="button" onclick="this.closest('.recipe-row').remove()" title="Ukloni sastojak">UKLONI</button>`;
+ host.appendChild(row);
+}
+async function saveInventoryRecipe(event){
+ event.preventDefault();
+ if(!["owner","admin"].includes(currentRole))return;
+ const menuId=$("recipeMenuItem").value;
+ const rows=[...document.querySelectorAll("#recipeRows .recipe-row")];
+ const ingredients=rows.map(row=>({
+  inventory_item_id:row.querySelector(".recipe-stock").value,
+  quantity_per_item:Number(row.querySelector(".recipe-amount").value)
+ }));
+ if(!menuId||!ingredients.length||ingredients.some(x=>!x.inventory_item_id||!Number.isFinite(x.quantity_per_item)||x.quantity_per_item<=0)){
+  alert("Izaberi stavku menija i unesi ispravan sastojak i količinu u svakom redu.");return;
+ }
+ if(new Set(ingredients.map(x=>x.inventory_item_id)).size!==ingredients.length){
+  alert("Isti sastojak je dodat više puta. Saberi količine u jedan red.");return;
+ }
+ const payload=ingredients.map(x=>({venue_id:currentVenueId,menu_item_id:menuId,inventory_item_id:x.inventory_item_id,quantity_per_item:x.quantity_per_item}));
+ const {error}=await db.from("inventory_recipes").upsert(payload,{onConflict:"venue_id,menu_item_id,inventory_item_id"});
+ if(error){alert("Receptura nije sačuvana: "+error.message);return;}
+ $("recipeRows").innerHTML="";
+ addRecipeRow();
+ await loadInventory();
+}
+function renderInventoryRecipes(){
+ const menuById=new Map(inventoryMenuItems.map(x=>[x.id,x.name]));
+ const stockById=new Map(inventoryItems.map(x=>[x.id,x]));
+ if(!inventoryRecipes.length){
+  $("inventoryRecipes").innerHTML='<p class="inventory-muted">Još nema unetih normativa.</p>';return;
+ }
+ const sorted=[...inventoryRecipes].sort((a,b)=>(menuById.get(a.menu_item_id)||"").localeCompare(menuById.get(b.menu_item_id)||"","sr"));
+ $("inventoryRecipes").innerHTML=`<div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>STAVKA MENIJA</th><th>ARTIKAL / SIROVINA</th><th>NORMATIV PO KOMADU</th><th></th></tr></thead><tbody>${sorted.map(r=>{
+  const stock=stockById.get(r.inventory_item_id);
+  return `<tr><td>${escapeHtml(menuById.get(r.menu_item_id)||"Obrisana stavka")}</td><td>${escapeHtml(stock?.name||"Arhiviran artikal")}</td><td>${Number(r.quantity_per_item).toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(stock?.unit||"")}</td><td><button class="danger" onclick="deleteInventoryRecipe('${r.id}')">UKLONI</button></td></tr>`;
+ }).join("")}</tbody></table></div>`;
+}
+async function deleteInventoryRecipe(recipeId){
+ const confirmed=await siteConfirm("Ukloniti ovaj normativ? Buduće porudžbine više neće trošiti ovu zalihu.","UKLANJANJE NORMATIVA");
+ if(!confirmed)return;
+ const {error}=await db.from("inventory_recipes").delete().eq("id",recipeId).eq("venue_id",currentVenueId);
+ if(error){alert("Normativ nije uklonjen: "+error.message);return;}
+ await loadInventory();
+}
+function renderInventoryHistory(){
+ const names=new Map(inventoryItems.map(x=>[x.id,x.name]));
+ if(!inventoryMovements.length){
+  $("inventoryHistory").innerHTML='<p class="inventory-muted">Još nema promena zaliha.</p>';return;
+ }
+ $("inventoryHistory").innerHTML=`<div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>VREME</th><th>ARTIKAL</th><th>TIP PROMENE</th><th>KOLIČINA</th><th>RAZLOG</th></tr></thead><tbody>${inventoryMovements.map(m=>`<tr>
+  <td>${new Date(m.created_at).toLocaleString("sr-RS")}</td>
+  <td>${escapeHtml(names.get(m.inventory_item_id)||"Arhiviran artikal")}</td>
+  <td>${movementName(m.movement_type)}</td>
+  <td>${Number(m.quantity_delta)>0?"+":""}${Number(m.quantity_delta).toLocaleString("sr-RS",{maximumFractionDigits:3})}</td>
+  <td>${escapeHtml(m.reason||"—")}</td>
+ </tr>`).join("")}</tbody></table></div>`;
+}
+
 /* GLOBAL FUNCTIONS */
 window.login=login;
 window.logout=logout;
@@ -1175,6 +1422,11 @@ window.openTableInfo=openTableInfo;
 window.closeTableInfo=closeTableInfo;
 window.savePDF=savePDF;
 window.closeCustomConfirm=closeCustomConfirm;
+window.createInventoryItem=createInventoryItem;
+window.changeInventoryStock=changeInventoryStock;
+window.deactivateInventoryItem=deactivateInventoryItem;
+window.saveInventoryRecipe=saveInventoryRecipe;
+window.deleteInventoryRecipe=deleteInventoryRecipe;
 
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"){
