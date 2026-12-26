@@ -1106,26 +1106,39 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  const {data:orderRows,error:ordersError}=await db.from("orders").select("*").eq("venue_id",currentVenueId).in("id",uniqueIds).eq("status","zavrseno").is("request_type",null);
  if(ordersError)throw ordersError;
  if(!orderRows||orderRows.length!==uniqueIds.length)throw new Error("Neke porudžbine više nisu završene ili nisu dostupne. Osveži stranicu.");
- const [paymentsRes,activityRes,shiftRes,userRes]=await Promise.all([
+ const [paymentsRes,activityRes,shiftRes,recipesRes,inventoryRes,userRes]=await Promise.all([
   db.from("order_payments").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds),
   db.from("order_activity").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds).order("created_at"),
   periodStart&&periodEnd?db.from("cash_shifts").select("*").eq("venue_id",currentVenueId).gte("opened_at",periodStart).lt("opened_at",periodEnd).order("opened_at"):Promise.resolve({data:[],error:null}),
+  db.from("inventory_recipes").select("menu_item_id,inventory_item_id,quantity_per_item").eq("venue_id",currentVenueId),
+  db.from("inventory_items").select("id,cost_price").eq("venue_id",currentVenueId),
   db.auth.getUser()
  ]);
- for(const result of [paymentsRes,activityRes,shiftRes])if(result.error)throw result.error;
+ for(const result of [paymentsRes,activityRes,shiftRes,recipesRes,inventoryRes])if(result.error)throw result.error;
  if(userRes.error||!userRes.data?.user)throw new Error("Nije moguće proveriti korisnika koji arhivira.");
  const activities=activityRes.data||[],payments=paymentsRes.data||[],shifts=shiftRes.data||[];
+ const inventoryCosts=new Map((inventoryRes.data||[]).map(x=>[x.id,x.cost_price===null?null:Number(x.cost_price)]));
+ const menuCosts=new Map();
+ (recipesRes.data||[]).forEach(r=>{
+  const cost=inventoryCosts.get(r.inventory_item_id),row=menuCosts.get(r.menu_item_id)||{cost:0,complete:true};
+  if(cost===null||cost===undefined)row.complete=false;else row.cost+=Number(r.quantity_per_item)*cost;
+  menuCosts.set(r.menu_item_id,row);
+ });
+ const archivedOrders=orderRows.map(o=>({...o,items:(Array.isArray(o.items)?o.items:[]).map(item=>{
+  const cost=menuCosts.get(item.id||item.menu_item_id);
+  return {...item,archive_unit_cost:cost&&cost.complete?cost.cost:null};
+ })}));
  const userIds=[...new Set([...activities.map(x=>x.user_id),...shifts.flatMap(x=>[x.opened_by,x.closed_by])].filter(Boolean))];
  const profilesRes=userIds.length?await db.from("profiles").select("user_id,display_name").in("user_id",userIds):{data:[],error:null};
  if(profilesRes.error)throw profilesRes.error;
  const names=Object.fromEntries((profilesRes.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
- const snapshot={orders:orderRows,payments,activity:activities,shifts,employee_names:names,venue_name:currentVenueName,archived_at:new Date().toISOString(),period_start:periodStart,period_end:periodEnd};
+ const snapshot={orders:archivedOrders,payments,activity:activities,shifts,employee_names:names,venue_name:currentVenueName,archived_at:new Date().toISOString(),period_start:periodStart,period_end:periodEnd};
  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
  doc.setFontSize(18);doc.text(archivePlainText(currentVenueName||"POS SISTEM"),14,16);
  doc.setFontSize(12);doc.text(archivePlainText(archiveType==="semiannual"?"POLUGODISNJA ARHIVA POSLOVANJA":"ARHIVA ZAVRSENIH PORUDZBINA"),14,24);
  doc.setFontSize(9);doc.text(archivePlainText("Datum arhiviranja: "+archiveDate(snapshot.archived_at)),14,30);
  if(periodStart&&periodEnd)doc.text(archivePlainText("Period: "+archiveDate(periodStart)+" — "+archiveDate(new Date(new Date(periodEnd).getTime()-1))),14,35);
- doc.autoTable({startY:periodStart?40:36,head:[["Datum","Sto","Stavke","Ukupno","Naplata"]],body:orderRows.map(o=>[archiveDate(o.created_at),o.table_number||"—",(Array.isArray(o.items)?o.items:[]).map(x=>(x.name||x.naziv||"Artikal")+" x"+(x.quantity??x.kolicina??1)).join(", "),formatMoney(o.total),o.payment_method||payments.filter(p=>p.order_id===o.id).map(p=>p.payment_method).join(", ")||"—"]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
+ doc.autoTable({startY:periodStart?40:36,head:[["Datum","Sto","Stavke","Ukupno","Naplata"]],body:archivedOrders.map(o=>[archiveDate(o.created_at),o.table_number||"—",(Array.isArray(o.items)?o.items:[]).map(x=>(x.name||x.naziv||"Artikal")+" x"+(x.quantity??x.kolicina??1)).join(", "),formatMoney(o.total),o.payment_method||payments.filter(p=>p.order_id===o.id).map(p=>p.payment_method).join(", ")||"—"]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
  let y=doc.lastAutoTable.finalY+8;
  if(y>175){doc.addPage();y=16;}
  doc.setFontSize(12);doc.text(archivePlainText("AKTIVNOST ZAPOSLENIH"),14,y);
@@ -1467,7 +1480,7 @@ async function renderBusinessAnalytics(){
  const period=$("analyticsPeriod").value,start=new Date();if(period!=="all")start.setDate(start.getDate()-Number(period));
  const archiveResult=await db.from("business_archives").select("snapshot").eq("venue_id",currentVenueId);
  if(archiveResult.error){host.textContent="Greška pri učitavanju arhivske statistike: "+archiveResult.error.message;return;}
- const archivedOrders=(archiveResult.data||[]).flatMap(a=>Array.isArray(a.snapshot?.orders)?a.snapshot.orders:[]);
+ const archivedOrders=(archiveResult.data||[]).flatMap(a=>Array.isArray(a.snapshot?.orders)?a.snapshot.orders.map(o=>({...o,_fromArchive:true})):[]);
  const allSales=[...orders,...archivedOrders.filter(a=>!orders.some(o=>o.id===a.id))];
  const completed=allSales.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&(period==="all"||new Date(o.created_at)>=start));
  const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0),byDay=new Map(),byItem=new Map();
@@ -1475,8 +1488,11 @@ async function renderBusinessAnalytics(){
   const d=new Date(order.created_at),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   byDay.set(day,(byDay.get(day)||0)+Number(order.total||0));
   (Array.isArray(order.items)?order.items:[]).forEach(item=>{
-   const id=item.id||item.name||"unknown",row=byItem.get(id)||{name:item.name||"Artikal",quantity:0,revenue:0};
-   const qty=Number(item.quantity||1);row.quantity+=qty;row.revenue+=Number(item.price||0)*qty;byItem.set(id,row);
+   const id=item.id||item.name||"unknown",row=byItem.get(id)||{name:item.name||"Artikal",quantity:0,revenue:0,archivedCost:0,archivedCostKnown:true,currentQuantity:0};
+   const qty=Number(item.quantity||1);row.quantity+=qty;row.revenue+=Number(item.price||0)*qty;
+   if(order._fromArchive){if(item.archive_unit_cost===null||item.archive_unit_cost===undefined)row.archivedCostKnown=false;else row.archivedCost+=Number(item.archive_unit_cost)*qty;}
+   else row.currentQuantity+=qty;
+   byItem.set(id,row);
   });
  });
  const results=await Promise.all([
@@ -1494,7 +1510,8 @@ async function renderBusinessAnalytics(){
  const nameResult=ids.length?await db.from("menu_items").select("id,name").in("id",ids):{data:[],error:null};
  const names=new Map((nameResult.data||[]).map(x=>[x.id,x.name]));
  const ranked=[...byItem.entries()].map(entry=>{
-  const id=entry[0],row=entry[1],cost=costByMenu.get(id),known=!!cost&&cost.complete,costTotal=known?cost.cost*row.quantity:null;
+  const id=entry[0],row=entry[1],cost=costByMenu.get(id),currentKnown=row.currentQuantity===0||(!!cost&&cost.complete),known=row.archivedCostKnown&&currentKnown;
+  const costTotal=row.archivedCost+(row.currentQuantity&&cost?cost.cost*row.currentQuantity:0);
   return {name:names.get(id)||row.name,quantity:row.quantity,revenue:row.revenue,margin:known?row.revenue-costTotal:null};
  }).sort((a,b)=>b.quantity-a.quantity);
  const margin=ranked.filter(x=>x.margin!==null).reduce((sum,x)=>sum+x.margin,0);
