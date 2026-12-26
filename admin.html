@@ -1208,11 +1208,13 @@ async function loadBusinessArchives(){
  host.innerHTML="<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>DATUM</th><th>VRSTA</th><th>PORUDŽBINE</th><th>UPLATE</th><th>AKTIVNOSTI</th><th>PDF</th></tr></thead><tbody>"+data.map(a=>"<tr><td>"+archiveDate(a.created_at)+"</td><td>"+(a.archive_type==="semiannual"?"POLUGODIŠNJA":"RUČNA")+"</td><td>"+a.order_count+"</td><td>"+a.payment_count+"</td><td>"+a.activity_count+"</td><td><button class=\"secondary\" type=\"button\" onclick=\"openBusinessArchivePdf('"+a.id+"')\">OTVORI PDF</button></td></tr>").join("")+"</tbody></table></div>";
 }
 async function openBusinessArchivePdf(id){
+ const pdfWindow=window.open("about:blank","_blank");
+ if(!pdfWindow){alert("Dozvoli iskačuće prozore da bi otvorio arhivu.");return;}
  const {data,error}=await db.from("business_archives").select("pdf_path").eq("id",id).eq("venue_id",currentVenueId).single();
- if(error||!data){alert("Arhiva nije pronađena.");return;}
+ if(error||!data){pdfWindow.close();alert("Arhiva nije pronađena.");return;}
  const signed=await db.storage.from("pos-archives").createSignedUrl(data.pdf_path,60);
- if(signed.error){alert("PDF nije moguće otvoriti: "+signed.error.message);return;}
- window.open(signed.data.signedUrl,"_blank","noopener");
+ if(signed.error){pdfWindow.close();alert("PDF nije moguće otvoriti: "+signed.error.message);return;}
+ pdfWindow.location.href=signed.data.signedUrl;
 }
 async function maybeRunSemiannualArchive(){
  if(!["owner","admin"].includes(currentRole))return;
