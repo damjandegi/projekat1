@@ -1458,14 +1458,19 @@ async function loadEmployeeActivity(){
  const names=new Map((profileResult.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
  const labels={created:"Kreirana porudžbina",accepted:"Prihvaćena",preparing:"Početak pripreme",completed:"Završena",payment:"Naplata",cancelled:"Otkazana",status_changed:"Promena statusa",deleted:"Obrisana porudžbina"};
  const events=[
-  ...activity.map(x=>({at:x.created_at,userId:x.user_id,action:labels[x.action]||x.action,table:orders.find(o=>o.id===x.order_id)?.table_number||(x.action==="deleted"?x.old_value:"—")||"—",detail:[x.old_value,x.new_value].filter(Boolean).join(" → ")||"—"})),
+  ...activity.map(x=>({at:x.created_at,userId:x.user_id,action:labels[x.action]||x.action,table:orders.find(o=>o.id===x.order_id)?.table_number||(x.action==="deleted"?x.old_value:"—")||"—",detail:[x.old_value,x.new_value].filter(Boolean).join(" → ")||"—",kind:x.action==="cancelled"?"cancelled":x.action==="payment"?"payment":""})),
   ...shifts.flatMap(x=>{
-   const result=[{at:x.opened_at,userId:x.opened_by,action:"Otvorena smena",table:"—",detail:"Početni novac: "+formatMoney(x.opening_cash)}];
-   if(x.closed_at)result.push({at:x.closed_at,userId:x.closed_by,action:"Zatvorena smena",table:"—",detail:"Prebrojano: "+formatMoney(x.counted_cash)+" · Razlika: "+formatMoney(x.difference)+(x.notes?" · Napomena: "+x.notes:"")});
+   const result=[{at:x.opened_at,userId:x.opened_by,action:"Otvorena smena",table:"—",detail:"Početni novac: "+formatMoney(x.opening_cash),kind:"shift"}];
+   if(x.closed_at)result.push({at:x.closed_at,userId:x.closed_by,action:"Zatvorena smena",table:"—",detail:"Prebrojano: "+formatMoney(x.counted_cash)+" · Razlika: "+formatMoney(x.difference)+(x.notes?" · Napomena: "+x.notes:""),kind:"shift"});
    return result;
   })
  ].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,200);
- const rows=events.map(x=>"<tr><td>"+new Date(x.at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.userId)||(x.userId?"Nepoznat zaposleni":"Gost / QR"))+"</td><td>"+escapeHtml(x.action)+"</td><td>"+escapeHtml(x.table)+"</td><td>"+escapeHtml(x.detail)+"</td></tr>").join("");
+ const rows=events.map(x=>{
+  const style=x.kind==="cancelled"?"background:rgba(220,38,38,.13);color:#f87171;":x.kind==="payment"?"background:rgba(22,163,74,.13);color:#4ade80;":x.kind==="shift"?"background:rgba(148,163,184,.06);border-top:2px solid var(--gold2);border-bottom:2px solid var(--gold2);":"";
+  const edge=x.kind==="shift"?"border-left:2px solid var(--gold2);":"";
+  const right=x.kind==="shift"?"border-right:2px solid var(--gold2);":"";
+  return "<tr style=\""+style+"\"><td style=\""+edge+"\">"+new Date(x.at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.userId)||(x.userId?"Nepoznat zaposleni":"Gost / QR"))+"</td><td><strong>"+escapeHtml(x.action)+"</strong></td><td>"+escapeHtml(x.table)+"</td><td style=\""+right+"\">"+escapeHtml(x.detail)+"</td></tr>";
+ }).join("");
  host.innerHTML=rows?"<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>DETALJI</th></tr></thead><tbody>"+rows+"</tbody></table></div>":"<p class=\"inventory-muted\">Još nema zabeleženih aktivnosti.</p>";
 }
 function printInventoryDailyConsumption(){
