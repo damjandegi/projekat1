@@ -1399,8 +1399,18 @@ function savePDF(){
 let cashShifts=[],currentCashShift=null,cashShiftUserNames=new Map();
 function loadBusinessPage(){
  loadCashShifts();
- if(["owner","admin"].includes(currentRole)){$("businessAnalytics").classList.remove("hidden");$("employeeActivityCard").classList.remove("hidden");renderBusinessAnalytics();loadEmployeeActivity();}
- else{$("businessAnalytics").classList.add("hidden");$("employeeActivityCard").classList.add("hidden");}
+ if(["owner","admin"].includes(currentRole)){
+  $("businessAnalytics").classList.remove("hidden");
+  $("employeeActivityCard").classList.remove("hidden");
+  $("businessArchiveCard").classList.remove("hidden");
+  renderBusinessAnalytics();
+  loadEmployeeActivity();
+  loadBusinessArchives();
+ }else{
+  $("businessAnalytics").classList.add("hidden");
+  $("employeeActivityCard").classList.add("hidden");
+  $("businessArchiveCard").classList.add("hidden");
+ }
 }
 async function loadCashShifts(){
  if(!currentVenueId)return;
