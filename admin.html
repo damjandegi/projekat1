@@ -279,6 +279,8 @@ input:focus{border-color:var(--gold)}
 .inventory-purchase-table td strong,.purchase-need{color:var(--gold2)}
 
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 </head>
 
 <body>
@@ -423,6 +425,11 @@ input:focus{border-color:var(--gold)}
     <div id="employeeActivityCard" class="inventory-card">
      <h3>AKTIVNOST ZAPOSLENIH</h3>
      <div id="employeeActivity" class="inventory-muted">Učitavanje aktivnosti...</div>
+    </div>
+    <div id="businessArchiveCard" class="inventory-card">
+     <div class="inventory-purchase-heading"><h3>ARHIVA PDF IZVEŠTAJA</h3><button class="secondary" type="button" onclick="loadBusinessArchives()">OSVEŽI</button></div>
+     <p class="inventory-muted" style="margin:8px 0 12px">Polugodišnje arhiviranje: 1. januara i 1. jula. Brisanje se izvršava tek nakon uspešnog čuvanja PDF-a i podataka za statistiku.</p>
+     <div id="businessArchives" class="inventory-muted">Učitavanje arhive...</div>
     </div>
    </section>
    </div>
@@ -648,6 +655,7 @@ async function loadMembership(){
 
   await Promise.all([loadTables(),loadOrders()]);
   configureRealtime();
+  await maybeRunSemiannualArchive();
 
  }catch(error){
   console.error(error);
@@ -1084,75 +1092,114 @@ async function deleteWaiterRequest(orderId){
 }
 
 /* BRISANJE ZAVRŠENE PORUDŽBINE */
+function archivePlainText(value){
+ return String(value??"").replaceAll("č","c").replaceAll("ć","c").replaceAll("š","s").replaceAll("ž","z").replaceAll("đ","dj").replaceAll("Č","C").replaceAll("Ć","C").replaceAll("Š","S").replaceAll("Ž","Z").replaceAll("Đ","Dj");
+}
+function archiveDate(value){
+ return new Date(value).toLocaleString("sr-RS");
+}
+async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodStart=null,periodEnd=null){
+ if(!["owner","admin"].includes(currentRole))throw new Error("Samo vlasnik ili administrator mogu arhivirati porudžbine.");
+ if(!window.jspdf?.jsPDF)throw new Error("PDF biblioteka nije učitana. Osveži stranicu i pokušaj ponovo.");
+ const uniqueIds=[...new Set(orderIds)];
+ if(!uniqueIds.length)throw new Error("Nema porudžbina za arhiviranje.");
+ const {data:orderRows,error:ordersError}=await db.from("orders").select("*").eq("venue_id",currentVenueId).in("id",uniqueIds).eq("status","zavrseno").is("request_type",null);
+ if(ordersError)throw ordersError;
+ if(!orderRows||orderRows.length!==uniqueIds.length)throw new Error("Neke porudžbine više nisu završene ili nisu dostupne. Osveži stranicu.");
+ const [paymentsRes,activityRes,shiftRes,userRes]=await Promise.all([
+  db.from("order_payments").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds),
+  db.from("order_activity").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds).order("created_at"),
+  periodStart&&periodEnd?db.from("cash_shifts").select("*").eq("venue_id",currentVenueId).gte("opened_at",periodStart).lt("opened_at",periodEnd).order("opened_at"):Promise.resolve({data:[],error:null}),
+  db.auth.getUser()
+ ]);
+ for(const result of [paymentsRes,activityRes,shiftRes])if(result.error)throw result.error;
+ if(userRes.error||!userRes.data?.user)throw new Error("Nije moguće proveriti korisnika koji arhivira.");
+ const activities=activityRes.data||[],payments=paymentsRes.data||[],shifts=shiftRes.data||[];
+ const userIds=[...new Set([...activities.map(x=>x.user_id),...shifts.flatMap(x=>[x.opened_by,x.closed_by])].filter(Boolean))];
+ const profilesRes=userIds.length?await db.from("profiles").select("user_id,display_name").in("user_id",userIds):{data:[],error:null};
+ if(profilesRes.error)throw profilesRes.error;
+ const names=Object.fromEntries((profilesRes.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
+ const snapshot={orders:orderRows,payments,activity:activities,shifts,employee_names:names,venue_name:currentVenueName,archived_at:new Date().toISOString(),period_start:periodStart,period_end:periodEnd};
+ const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+ doc.setFontSize(18);doc.text(archivePlainText(currentVenueName||"POS SISTEM"),14,16);
+ doc.setFontSize(12);doc.text(archivePlainText(archiveType==="semiannual"?"POLUGODISNJA ARHIVA POSLOVANJA":"ARHIVA ZAVRSENIH PORUDZBINA"),14,24);
+ doc.setFontSize(9);doc.text(archivePlainText("Datum arhiviranja: "+archiveDate(snapshot.archived_at)),14,30);
+ if(periodStart&&periodEnd)doc.text(archivePlainText("Period: "+archiveDate(periodStart)+" — "+archiveDate(new Date(new Date(periodEnd).getTime()-1))),14,35);
+ doc.autoTable({startY:periodStart?40:36,head:[["Datum","Sto","Stavke","Ukupno","Naplata"]],body:orderRows.map(o=>[archiveDate(o.created_at),o.table_number||"—",(Array.isArray(o.items)?o.items:[]).map(x=>(x.name||x.naziv||"Artikal")+" x"+(x.quantity??x.kolicina??1)).join(", "),formatMoney(o.total),o.payment_method||payments.filter(p=>p.order_id===o.id).map(p=>p.payment_method).join(", ")||"—"]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
+ let y=doc.lastAutoTable.finalY+8;
+ if(y>175){doc.addPage();y=16;}
+ doc.setFontSize(12);doc.text(archivePlainText("AKTIVNOST ZAPOSLENIH"),14,y);
+ doc.autoTable({startY:y+3,head:[["Vreme","Zaposleni","Radnja","Detalji"]],body:activities.map(a=>[archiveDate(a.created_at),names[a.user_id]||"Sistem",a.action,[a.old_value,a.new_value].filter(Boolean).join(" → ")||"—"]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
+ y=doc.lastAutoTable.finalY+8;
+ if(shifts.length){
+  if(y>175){doc.addPage();y=16;}
+  doc.setFontSize(12);doc.text(archivePlainText("SMENE U ARHIVIRANOM PERIODU"),14,y);
+  doc.autoTable({startY:y+3,head:[["Otvorena","Zatvorena","Početni novac","Promet","Prebrojano","Razlika","Napomena"]],body:shifts.map(x=>[archiveDate(x.opened_at),x.closed_at?archiveDate(x.closed_at):"Otvorena",formatMoney(x.opening_cash),formatMoney(x.cash_sales),formatMoney(x.counted_cash),formatMoney(x.difference),x.notes||"—"]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
+ }
+ doc.setFontSize(8);doc.text(archivePlainText("Ukupno porudzbina: "+orderRows.length+" | Uplata: "+payments.length+" | Aktivnosti: "+activities.length),14,doc.internal.pageSize.height-8);
+ const pdfBlob=doc.output("blob"),archiveId=crypto.randomUUID();
+ const filePath=currentVenueId+"/"+new Date().toISOString().slice(0,10)+"-"+archiveId+".pdf";
+ const upload=await db.storage.from("pos-archives").upload(filePath,pdfBlob,{contentType:"application/pdf",upsert:false});
+ if(upload.error)throw new Error("PDF nije sačuvan u privatnoj arhivi: "+upload.error.message);
+ const archiveInsert=await db.from("business_archives").insert({id:archiveId,venue_id:currentVenueId,archive_type:archiveType==="semiannual"?"semiannual":"orders",period_start:periodStart,period_end:periodEnd,pdf_path:filePath,order_count:orderRows.length,payment_count:payments.length,activity_count:activities.length,created_by:userRes.data.user.id,snapshot});
+ if(archiveInsert.error)throw new Error("PDF je otpremljen, ali evidencija arhive nije upisana: "+archiveInsert.error.message+". Porudžbine nisu obrisane.");
+ const deletion=await db.rpc("delete_archived_orders",{p_archive_id:archiveId});
+ if(deletion.error)throw new Error("Arhiva je sačuvana, ali brisanje nije izvršeno: "+deletion.error.message);
+ await loadOrders();
+ if(currentPage==="business"){await loadEmployeeActivity();await loadBusinessArchives();await renderBusinessAnalytics();}
+ return {archiveId,count:deletion.data||orderRows.length};
+}
 async function deleteOrder(orderId){
  if(!["owner","admin"].includes(currentRole))return;
-
- const order=orders.find(o=>o.id===orderId);
- if(!order||isWaiterRequest(order))return;
-
- const confirmed=await siteConfirm(
-  "Da li sigurno želiš da obrišeš ovu završenu porudžbinu?",
-  "BRISANJE PORUDŽBINE"
- );
-
+ const confirmed=await siteConfirm("Pre brisanja sistem će napraviti i sačuvati PDF arhivu porudžbine i aktivnosti zaposlenih. Ako PDF ne može da se sačuva, brisanje neće biti izvršeno. Nastaviti?","ARHIVIRAJ PA OBRIŠI");
  if(!confirmed)return;
-
- const {data,error}=await db.from("orders")
-  .delete()
-  .eq("id",orderId)
-  .eq("venue_id",currentVenueId)
-  .eq("status","zavrseno")
-  .select("id");
-
- if(error){
-  alert("Brisanje nije uspelo: "+error.message);
-  return;
- }
-
- if(!data || data.length===0){
-  alert("Porudžbina nije obrisana. Možda je već obrisana ili više nije završena.");
-  return;
- }
-
- await loadOrders();
+ try{
+  const result=await createAndStoreOrderArchive([orderId],"manual");
+  alert("PDF arhiva je sačuvana. Porudžbina je obrisana. Broj arhive: "+result.archiveId);
+ }catch(error){alert("Brisanje nije izvršeno. "+error.message);}
 }
-
-/* BRISANJE SVIH ZAVRŠENIH PORUDŽBINA */
 async function deleteAllCompletedOrders(){
  if(!["owner","admin"].includes(currentRole))return;
-
- const completedCount=orders.filter(o=>
-  o.status==="zavrseno"&&!isWaiterRequest(o)
- ).length;
-
- if(completedCount===0){
-  alert("Nema završenih porudžbina za brisanje.");
-  return;
- }
-
- const confirmed=await siteConfirm(
-  `Da li sigurno želiš da obrišeš SVIH ${completedCount} završenih porudžbina ovog lokala? Ova radnja se ne može poništiti.`,
-  "BRISANJE SVIH PORUDŽBINA"
- );
-
+ const ids=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)).map(o=>o.id);
+ if(!ids.length){alert("Nema završenih porudžbina za brisanje.");return;}
+ const confirmed=await siteConfirm("Sistem će prvo napraviti jedan PDF sa svim "+ids.length+" završenim porudžbinama, uplatama i povezanim aktivnostima zaposlenih. Ako PDF ili arhivski zapis ne uspe da se sačuva, ništa neće biti obrisano. Nastaviti?","ARHIVIRAJ PA OBRIŠI SVE");
  if(!confirmed)return;
-
- const {data,error}=await db.from("orders")
-  .delete()
-  .eq("venue_id",currentVenueId)
-  .eq("status","zavrseno")
-  .is("request_type",null)
-  .select("id");
-
- if(error){
-  alert("Brisanje nije uspelo: "+error.message);
-  return;
- }
-
- await loadOrders();
+ try{
+  const result=await createAndStoreOrderArchive(ids,"manual");
+  alert("PDF arhiva je sačuvana. Obrisano porudžbina: "+result.count+".");
+ }catch(error){alert("Brisanje nije izvršeno. "+error.message);}
+}
+async function loadBusinessArchives(){
+ const host=$("businessArchives");if(!host||!["owner","admin"].includes(currentRole))return;
+ const {data,error}=await db.from("business_archives").select("id,archive_type,period_start,period_end,pdf_path,order_count,payment_count,activity_count,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(100);
+ if(error){host.textContent="Greška pri učitavanju arhive: "+error.message;return;}
+ if(!data?.length){host.textContent="Još nema sačuvanih arhiva.";return;}
+ host.innerHTML="<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>DATUM</th><th>VRSTA</th><th>PORUDŽBINE</th><th>UPLATE</th><th>AKTIVNOSTI</th><th>PDF</th></tr></thead><tbody>"+data.map(a=>"<tr><td>"+archiveDate(a.created_at)+"</td><td>"+(a.archive_type==="semiannual"?"POLUGODIŠNJA":"RUČNA")+"</td><td>"+a.order_count+"</td><td>"+a.payment_count+"</td><td>"+a.activity_count+"</td><td><button class=\"secondary\" type=\"button\" onclick=\"openBusinessArchivePdf('"+a.id+"')\">OTVORI PDF</button></td></tr>").join("")+"</tbody></table></div>";
+}
+async function openBusinessArchivePdf(id){
+ const {data,error}=await db.from("business_archives").select("pdf_path").eq("id",id).eq("venue_id",currentVenueId).single();
+ if(error||!data){alert("Arhiva nije pronađena.");return;}
+ const signed=await db.storage.from("pos-archives").createSignedUrl(data.pdf_path,60);
+ if(signed.error){alert("PDF nije moguće otvoriti: "+signed.error.message);return;}
+ window.open(signed.data.signedUrl,"_blank","noopener");
+}
+async function maybeRunSemiannualArchive(){
+ if(!["owner","admin"].includes(currentRole))return;
+ const now=new Date(),month=now.getMonth();
+ if(month!==0&&month!==6)return;
+ const start=new Date(now.getFullYear(),month,1),previousStart=new Date(now.getFullYear(),month-6,1);
+ const {data:existing,error}=await db.from("business_archives").select("id").eq("venue_id",currentVenueId).eq("archive_type","semiannual").eq("period_start",previousStart.toISOString()).limit(1);
+ if(error){console.error("Provera polugodišnje arhive:",error);return;}
+ if(existing?.length)return;
+ const due=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&new Date(o.created_at)>=previousStart&&new Date(o.created_at)<start);
+ if(!due.length)return;
+ try{
+  const result=await createAndStoreOrderArchive(due.map(o=>o.id),"semiannual",previousStart.toISOString(),start.toISOString());
+  alert("Automatska polugodišnja arhiva je sačuvana. Arhivirano porudžbina: "+result.count+".");
+ }catch(error){console.error("Polugodišnja arhiva nije završena:",error);alert("Polugodišnja arhiva nije završena i ništa nije obrisano: "+error.message);}
 }
 
-/* AKTIVNE PORUDŽBINE PO STOLOVIMA */
+/* AKTIVNE PORUDŽBINE PO STOLOVIMA *//* AKTIVNE PORUDŽBINE PO STOLOVIMA */
 function getActiveTableOrders(table){
  return orders.filter(order=>{
   const same=order.table_id
@@ -1408,7 +1455,11 @@ async function renderBusinessAnalytics(){
  const host=$("businessAnalyticsContent");if(!host||!["owner","admin"].includes(currentRole))return;
  host.textContent="Računanje statistike...";
  const period=$("analyticsPeriod").value,start=new Date();if(period!=="all")start.setDate(start.getDate()-Number(period));
- const completed=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&(period==="all"||new Date(o.created_at)>=start));
+ const archiveResult=await db.from("business_archives").select("snapshot").eq("venue_id",currentVenueId);
+ if(archiveResult.error){host.textContent="Greška pri učitavanju arhivske statistike: "+archiveResult.error.message;return;}
+ const archivedOrders=(archiveResult.data||[]).flatMap(a=>Array.isArray(a.snapshot?.orders)?a.snapshot.orders:[]);
+ const allSales=[...orders,...archivedOrders.filter(a=>!orders.some(o=>o.id===a.id))];
+ const completed=allSales.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&(period==="all"||new Date(o.created_at)>=start));
  const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0),byDay=new Map(),byItem=new Map();
  completed.forEach(order=>{
   const d=new Date(order.created_at),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
