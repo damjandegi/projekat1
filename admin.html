@@ -475,6 +475,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null,currentVenueId=null,currentRole=null,currentVenueName="";
 let currentPage="active",orders=[],venueTables=[],realtimeChannel=null;
+let ordersRefreshTimer=null,ordersLoadPromise=null;
 let currentArea="prizemlje",loadingMembership=false;
 let confirmCallback=null;
 
@@ -575,6 +576,14 @@ async function login(){
 }
 
 async function logout(){
+ if(ordersRefreshTimer){
+  clearInterval(ordersRefreshTimer);
+  ordersRefreshTimer=null;
+ }
+ if(realtimeChannel){
+  await db.removeChannel(realtimeChannel);
+  realtimeChannel=null;
+ }
  if(realtimeChannel){
   await db.removeChannel(realtimeChannel);
   realtimeChannel=null;
@@ -713,22 +722,31 @@ function showPage(page){
 
 async function loadOrders(){
  if(!currentVenueId)return;
+ if(ordersLoadPromise)return ordersLoadPromise;
 
- const {data,error}=await db.from("orders")
-  .select("*")
-  .eq("venue_id",currentVenueId)
-  .order("created_at",{ascending:true});
+ ordersLoadPromise=(async()=>{
+  const {data,error}=await db.from("orders")
+   .select("*")
+   .eq("venue_id",currentVenueId)
+   .order("created_at",{ascending:true});
 
- if(error){
-  console.error(error);
-  $("orders").innerHTML=`<p class="empty">Greška: ${escapeHtml(error.message)}</p>`;
-  return;
+  if(error){
+   console.error("Greška pri osvežavanju porudžbina:",error);
+   $("orders").innerHTML=`<p class="empty">Greška: ${escapeHtml(error.message)}</p>`;
+   return;
+  }
+
+  orders=data||[];
+  renderOrders();
+  renderFloorMap();
+  renderStats();
+ })();
+
+ try{
+  await ordersLoadPromise;
+ }finally{
+  ordersLoadPromise=null;
  }
-
- orders=data||[];
- renderOrders();
- renderFloorMap();
- renderStats();
 }
 
 async function loadTables(){
@@ -1460,7 +1478,20 @@ function configureRealtime(){
    ()=>loadOrders()
   )
   .on("postgres_changes",{event:"*",schema:"public",table:"cash_shifts",filter:"venue_id=eq."+currentVenueId},()=>{if(currentPage==="business")loadCashShifts();})
-  .subscribe();
+  .subscribe((status,error)=>{
+   console.log("POS Realtime:",status,error||"");
+   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+    console.warn("Realtime nije dostupan; automatsko osvežavanje ostaje aktivno.");
+   }
+  });
+
+ // Rezervno automatsko osvežavanje: radi i ako Realtime veza ne isporuči događaj.
+ if(ordersRefreshTimer)clearInterval(ordersRefreshTimer);
+ ordersRefreshTimer=setInterval(()=>{
+  if(document.visibilityState==="visible"&&currentUser&&currentVenueId){
+   loadOrders();
+  }
+ },3000);
 }
 
 
