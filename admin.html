@@ -1445,16 +1445,28 @@ async function renderBusinessAnalytics(){
 }
 async function loadEmployeeActivity(){
  const host=$("employeeActivity");if(!host||!["owner","admin"].includes(currentRole))return;
- const r=await db.from("order_activity").select("id,order_id,user_id,action,old_value,new_value,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(100);
- if(r.error){host.textContent="Greška pri učitavanju aktivnosti: "+r.error.message;return;}
- const ids=[...new Set((r.data||[]).map(x=>x.user_id).filter(Boolean))],pr=ids.length?await db.from("profiles").select("user_id,display_name").in("user_id",ids):{data:[]};
- const names=new Map((pr.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
+ const [activityResult,shiftResult]=await Promise.all([
+  db.from("order_activity").select("id,order_id,user_id,action,old_value,new_value,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(150),
+  db.from("cash_shifts").select("id,opened_by,closed_by,opened_at,closed_at,opening_cash,cash_sales,expected_cash,counted_cash,difference,notes,status").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}).limit(75)
+ ]);
+ if(activityResult.error){host.textContent="Greška pri učitavanju aktivnosti: "+activityResult.error.message;return;}
+ if(shiftResult.error){host.textContent="Greška pri učitavanju smena: "+shiftResult.error.message;return;}
+ const activity=activityResult.data||[],shifts=shiftResult.data||[];
+ const ids=[...new Set([...activity.map(x=>x.user_id),...shifts.flatMap(x=>[x.opened_by,x.closed_by])].filter(Boolean))];
+ const profileResult=ids.length?await db.from("profiles").select("user_id,display_name").in("user_id",ids):{data:[],error:null};
+ if(profileResult.error){host.textContent="Greška pri učitavanju imena zaposlenih: "+profileResult.error.message;return;}
+ const names=new Map((profileResult.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
  const labels={created:"Kreirana porudžbina",accepted:"Prihvaćena",preparing:"Početak pripreme",completed:"Završena",payment:"Naplata",cancelled:"Otkazana",status_changed:"Promena statusa",deleted:"Obrisana porudžbina"};
- const rows=(r.data||[]).map(x=>{
-  const order=orders.find(o=>o.id===x.order_id);
-  return "<tr><td>"+new Date(x.created_at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.user_id)||(x.user_id?"Korisnik":"Gost / QR"))+"</td><td>"+escapeHtml(labels[x.action]||x.action)+"</td><td>"+escapeHtml(order?.table_number||(x.action==="deleted"?x.old_value:"—")||"—")+"</td><td>"+escapeHtml([x.old_value,x.new_value].filter(Boolean).join(" → ")||"—")+"</td></tr>";
- }).join("");
- host.innerHTML=rows?"<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>PROMENA</th></tr></thead><tbody>"+rows+"</tbody></table></div>":"<p class=\"inventory-muted\">Još nema zabeleženih aktivnosti.</p>";
+ const events=[
+  ...activity.map(x=>({at:x.created_at,userId:x.user_id,action:labels[x.action]||x.action,table:orders.find(o=>o.id===x.order_id)?.table_number||(x.action==="deleted"?x.old_value:"—")||"—",detail:[x.old_value,x.new_value].filter(Boolean).join(" → ")||"—"})),
+  ...shifts.flatMap(x=>{
+   const result=[{at:x.opened_at,userId:x.opened_by,action:"Otvorena smena",table:"—",detail:"Početni novac: "+formatMoney(x.opening_cash)}];
+   if(x.closed_at)result.push({at:x.closed_at,userId:x.closed_by,action:"Zatvorena smena",table:"—",detail:"Prebrojano: "+formatMoney(x.counted_cash)+" · Razlika: "+formatMoney(x.difference)+(x.notes?" · Napomena: "+x.notes:"")});
+   return result;
+  })
+ ].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,200);
+ const rows=events.map(x=>"<tr><td>"+new Date(x.at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.userId)||(x.userId?"Nepoznat zaposleni":"Gost / QR"))+"</td><td>"+escapeHtml(x.action)+"</td><td>"+escapeHtml(x.table)+"</td><td>"+escapeHtml(x.detail)+"</td></tr>").join("");
+ host.innerHTML=rows?"<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>DETALJI</th></tr></thead><tbody>"+rows+"</tbody></table></div>":"<p class=\"inventory-muted\">Još nema zabeleženih aktivnosti.</p>";
 }
 function printInventoryDailyConsumption(){
  const host=$("inventoryDailyConsumption");if(!host||!host.querySelector("table")){alert("Nema dnevne potrošnje za štampu.");return;}
