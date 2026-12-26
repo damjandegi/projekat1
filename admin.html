@@ -1440,6 +1440,7 @@ function configureRealtime(){
    },
    ()=>loadOrders()
   )
+  .on("postgres_changes",{event:"*",schema:"public",table:"cash_shifts",filter:"venue_id=eq."+currentVenueId},()=>{if(currentPage==="business")loadCashShifts();})
   .subscribe();
 }
 
@@ -1514,7 +1515,7 @@ function renderInventory(){
   $("inventoryItems").innerHTML='<p class="empty">Inventar je prazan. Dodaj prvi artikal iznad.</p>';
  }else{
   $("inventoryItems").innerHTML=`<table class="inventory-table"><thead><tr>
-   <th>ARTIKAL</th><th>VRSTA</th><th>STANJE</th><th>MINIMUM</th><th>IZMENA STANJA</th><th>AKCIJA</th>
+   <th>ARTIKAL</th><th>VRSTA</th><th>STANJE</th><th>MINIMUM</th><th>NABAVNA CENA / JED.</th><th>IZMENA STANJA</th><th>AKCIJA</th>
   </tr></thead><tbody>${inventoryItems.map(item=>{
    const low=Number(item.quantity)<=Number(item.min_quantity);
    return `<tr>
@@ -1522,6 +1523,7 @@ function renderInventory(){
     <td><span class="inventory-pill">${inventoryTypeName(item.stock_type)}</span></td>
     <td class="${low?"low-stock":""}">${Number(item.quantity).toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(item.unit)} ${low?'<span class="inventory-pill low">NISKO</span>':""}</td>
     <td>${Number(item.min_quantity).toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(item.unit)}</td>
+    <td><div class="inventory-inline"><input id="cost-${item.id}" type="number" min="0" step="0.0001" value="${item.cost_price??""}" placeholder="RSD"><button class="stock-add" data-id="${item.id}" onclick="saveInventoryCostPrice(this.dataset.id)">SAČUVAJ</button></div></td>
     <td><div class="inventory-inline"><input id="stock-${item.id}" type="number" min="0.001" step="0.001" placeholder="Količina"><button class="stock-add" onclick="changeInventoryStock('${item.id}',1)">+</button><button class="stock-remove" onclick="changeInventoryStock('${item.id}',-1)">−</button></div></td>
     <td><button class="secondary" onclick="deactivateInventoryItem('${item.id}')">ARHIVIRAJ</button></td>
    </tr>`;
@@ -1559,6 +1561,15 @@ async function createInventoryItem(event){
  $("inventoryItemForm").reset();
  $("invMin").value="0";$("invInitial").value="0";$("invCostPrice").value="";
  await loadInventory();
+}
+async function saveInventoryCostPrice(itemId){
+ if(!["owner","admin"].includes(currentRole))return;
+ const input=$("cost-"+itemId),raw=input?.value??"",value=raw===""?null:Number(raw);
+ if(value!==null&&(!Number.isFinite(value)||value<0)){alert("Nabavna cena mora biti nula ili veća.");return;}
+ const {error}=await db.from("inventory_items").update({cost_price:value,updated_at:new Date().toISOString()}).eq("id",itemId).eq("venue_id",currentVenueId);
+ if(error){alert("Nabavna cena nije sačuvana: "+error.message);return;}
+ const item=inventoryItems.find(x=>x.id===itemId);if(item)item.cost_price=value;
+ if(currentPage==="business")renderBusinessAnalytics();
 }
 async function changeInventoryStock(itemId,direction){
  const input=$("stock-"+itemId);
@@ -1781,10 +1792,14 @@ window.savePDF=savePDF;
 window.closeCustomConfirm=closeCustomConfirm;
 window.createInventoryItem=createInventoryItem;
 window.changeInventoryStock=changeInventoryStock;
+window.saveInventoryCostPrice=saveInventoryCostPrice;
 window.deactivateInventoryItem=deactivateInventoryItem;
 window.saveInventoryRecipe=saveInventoryRecipe;
 window.deleteInventoryRecipe=deleteInventoryRecipe;
 window.printInventoryPurchaseList=printInventoryPurchaseList;
+window.printInventoryDailyConsumption=printInventoryDailyConsumption;
+window.openCashShift=openCashShift;
+window.closeCashShift=closeCashShift;
 window.printInventoryDailyConsumption=printInventoryDailyConsumption;
 window.openCashShift=openCashShift;
 window.closeCashShift=closeCashShift;
