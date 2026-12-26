@@ -271,6 +271,13 @@ input:focus{border-color:var(--gold)}
 .inventory-alert.out{border-color:#a83232;background:#351719}
 .inventory-ok{padding:16px;color:#70d7a1;background:#14291f;border-radius:9px}
 .inventory-report-total{color:var(--gold2);font-size:14px;font-weight:bold;margin-bottom:12px}
+.inventory-purchase-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.inventory-purchase-heading h3{margin-bottom:0}
+.inventory-purchase-table{width:100%;border-collapse:collapse;min-width:600px;font-size:12px}
+.inventory-purchase-table th,.inventory-purchase-table td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.inventory-purchase-table th{color:var(--muted);font-size:10px;letter-spacing:1px}
+.inventory-purchase-table td strong,.purchase-need{color:var(--gold2)}
+
 </style>
 </head>
 
@@ -362,6 +369,14 @@ input:focus{border-color:var(--gold)}
     <div class="inventory-card">
      <h3>UPOZORENJA O ZALIHAMA</h3>
      <div id="inventoryAlerts"><p class="inventory-muted">Učitavanje upozorenja...</p></div>
+    </div>
+    <div class="inventory-card">
+     <div class="inventory-purchase-heading">
+      <h3>LISTA ZA NABAVKU</h3>
+      <button type="button" class="secondary" onclick="printInventoryPurchaseList()">ŠTAMPAJ LISTU</button>
+     </div>
+     <p class="inventory-muted" style="margin-bottom:12px">Artikli na minimumu ili ispod minimuma. Količina za nabavku računa se do minimalne zalihe.</p>
+     <div id="inventoryPurchaseList"><p class="inventory-muted">Učitavanje liste za nabavku...</p></div>
     </div>
     <div class="inventory-card">
      <h3>POTROŠNJA — POSLEDNJIH 30 DANA</h3>
@@ -1380,6 +1395,7 @@ function renderInventory(){
  renderInventoryRecipes();
  renderInventoryHistory();
  renderInventoryAlerts();
+ renderInventoryPurchaseList();
  renderInventoryConsumption();
  renderInventoryDailyConsumption();
 }
@@ -1484,6 +1500,32 @@ function renderInventoryAlerts(){
   }).join("")}
  `;
 }
+function renderInventoryPurchaseList(){
+ const host=$("inventoryPurchaseList");
+ if(!host)return;
+ const rows=inventoryItems.map(item=>{
+  const quantity=Number(item.quantity)||0;
+  const minimum=Number(item.min_quantity)||0;
+  return {name:item.name,unit:item.unit,quantity,minimum,missing:Math.max(0,minimum-quantity)};
+ }).filter(item=>item.quantity<=item.minimum).sort((a,b)=>a.name.localeCompare(b.name,"sr"));
+ if(!rows.length){
+  host.innerHTML='<div class="inventory-ok">Trenutno nema artikala za nabavku. Sve aktivne zalihe su iznad minimalnog nivoa.</div>';
+  return;
+ }
+ host.innerHTML='<p class="inventory-report-total">ZA NABAVKU: '+rows.length+' artikala</p>'+
+  '<div class="inventory-table-wrap"><table class="inventory-purchase-table"><thead><tr><th>ARTIKAL</th><th>TRENUTNO STANJE</th><th>MINIMALNA ZALIHA</th><th>POTREBNO NABAVITI</th></tr></thead><tbody>'+
+  rows.map(item=>'<tr><td><strong>'+escapeHtml(item.name)+'</strong></td><td>'+item.quantity.toLocaleString("sr-RS",{maximumFractionDigits:3})+' '+escapeHtml(item.unit)+'</td><td>'+item.minimum.toLocaleString("sr-RS",{maximumFractionDigits:3})+' '+escapeHtml(item.unit)+'</td><td class="purchase-need"><strong>'+item.missing.toLocaleString("sr-RS",{maximumFractionDigits:3})+' '+escapeHtml(item.unit)+'</strong></td></tr>').join("")+
+  '</tbody></table></div>';
+}
+function printInventoryPurchaseList(){
+ const host=$("inventoryPurchaseList");
+ if(!host)return;
+ const printWindow=window.open("","_blank","width=900,height=700");
+ if(!printWindow){alert("Dozvoli iskačuće prozore da bi štampao listu.");return;}
+ printWindow.document.write('<!doctype html><html lang="sr"><head><meta charset="UTF-8"><title>Mandem Bar - Lista za nabavku</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin-bottom:4px}p{color:#444}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:10px;text-align:left}th{background:#eee}</style></head><body><h1>MANDEM BAR</h1><h2>LISTA ZA NABAVKU</h2><p>Datum: '+new Date().toLocaleDateString("sr-RS")+'</p>'+host.innerHTML+'</body></html>');
+ printWindow.document.close();printWindow.focus();printWindow.print();
+}
+
 function renderInventoryConsumption(){
  const host=$("inventoryConsumption");
  if(!host)return;
@@ -1601,6 +1643,7 @@ window.changeInventoryStock=changeInventoryStock;
 window.deactivateInventoryItem=deactivateInventoryItem;
 window.saveInventoryRecipe=saveInventoryRecipe;
 window.deleteInventoryRecipe=deleteInventoryRecipe;
+window.printInventoryPurchaseList=printInventoryPurchaseList;
 
 $("cashPaymentReceived").addEventListener("input",updateCashPaymentChange);
 
