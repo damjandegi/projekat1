@@ -1223,7 +1223,12 @@ async function maybeRunSemiannualArchive(){
  const start=new Date(now.getFullYear(),month,1),previousStart=new Date(now.getFullYear(),month-6,1);
  const {data:existing,error}=await db.from("business_archives").select("id").eq("venue_id",currentVenueId).eq("archive_type","semiannual").eq("period_start",previousStart.toISOString()).limit(1);
  if(error){console.error("Provera polugodišnje arhive:",error);return;}
- if(existing?.length)return;
+ if(existing?.length){
+  const retry=await db.rpc("delete_archived_orders",{p_archive_id:existing[0].id});
+  if(retry.error)console.error("Čišćenje već sačuvane polugodišnje arhive nije uspelo:",retry.error);
+  else{await loadOrders();await loadEmployeeActivity();await loadCashShifts();}
+  return;
+ }
  const due=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&new Date(o.created_at)>=previousStart&&new Date(o.created_at)<start);
  try{
   const result=await createAndStoreOrderArchive(due.map(o=>o.id),"semiannual",previousStart.toISOString(),start.toISOString());
