@@ -1138,7 +1138,7 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  doc.setFontSize(12);doc.text(archivePlainText(archiveType==="semiannual"?"POLUGODISNJA ARHIVA POSLOVANJA":"ARHIVA ZAVRSENIH PORUDZBINA"),14,24);
  doc.setFontSize(9);doc.text(archivePlainText("Datum arhiviranja: "+archiveDate(snapshot.archived_at)),14,30);
  if(periodStart&&periodEnd)doc.text(archivePlainText("Period: "+archiveDate(periodStart)+" — "+archiveDate(new Date(new Date(periodEnd).getTime()-1))),14,35);
- doc.autoTable({startY:periodStart?40:36,head:[["Datum","Sto","Stavke","Ukupno","Naplata"]],body:archivedOrders.map(o=>[archiveDate(o.created_at),o.table_number||"—",(Array.isArray(o.items)?o.items:[]).map(x=>(x.name||x.naziv||"Artikal")+" x"+(x.quantity??x.kolicina??1)).join(", "),formatMoney(o.total),o.payment_method||payments.filter(p=>p.order_id===o.id).map(p=>p.payment_method).join(", ")||"—"]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
+ doc.autoTable({startY:periodStart?40:36,head:[["Datum","Sto","Stavke","Ukupno","Naplata"]],body:archivedOrders.map(o=>[archivePlainText(archiveDate(o.created_at)),archivePlainText(o.table_number||"—"),archivePlainText((Array.isArray(o.items)?o.items:[]).map(x=>(x.name||x.naziv||"Artikal")+" x"+(x.quantity??x.kolicina??1)).join(", ")),formatMoney(o.total),archivePlainText(o.payment_method||payments.filter(p=>p.order_id===o.id).map(p=>p.payment_method).join(", ")||"—")]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
  let y=doc.lastAutoTable.finalY+8;
  const dailyTotals=new Map(),monthlyTotals=new Map(),productTotals=new Map();
  archivedOrders.forEach(o=>{
@@ -1158,12 +1158,12 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  };
  addPdfSection("DNEVNI IZVESTAJ",["Datum","Broj porudzbina","Promet"],[...dailyTotals.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([day,total])=>[day,archivedOrders.filter(o=>new Date(o.created_at).toISOString().slice(0,10)===day).length,formatMoney(total)]));
  addPdfSection("MESECNI IZVESTAJ",["Mesec","Broj porudzbina","Promet"],[...monthlyTotals.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,total])=>[month,archivedOrders.filter(o=>new Date(o.created_at).toISOString().slice(0,7)===month).length,formatMoney(total)]));
- addPdfSection("PRODAJA ARTIKALA",["Artikal","Kolicina","Promet"],[...productTotals.values()].sort((a,b)=>b.qty-a.qty).map(x=>[x.name,x.qty,formatMoney(x.revenue)]));
- addPdfSection("AKTIVNOST ZAPOSLENIH",["Vreme","Zaposleni","Radnja","Detalji"],activities.map(a=>[archiveDate(a.created_at),names[a.user_id]||"Sistem",a.action,[a.old_value,a.new_value].filter(Boolean).join(" → ")||"—"]));
+ addPdfSection("PRODAJA ARTIKALA",["Artikal","Kolicina","Promet"],[...productTotals.values()].sort((a,b)=>b.qty-a.qty).map(x=>[archivePlainText(x.name),x.qty,formatMoney(x.revenue)]));
+ addPdfSection("AKTIVNOST ZAPOSLENIH",["Vreme","Zaposleni","Radnja","Detalji"],activities.map(a=>[archivePlainText(archiveDate(a.created_at)),archivePlainText(names[a.user_id]||"Sistem"),archivePlainText(a.action),archivePlainText([a.old_value,a.new_value].filter(Boolean).join(" -> ")||"—")]));
  if(shifts.length){
   if(y>175){doc.addPage();y=16;}
   doc.setFontSize(12);doc.text(archivePlainText("SMENE U ARHIVIRANOM PERIODU"),14,y);
-  doc.autoTable({startY:y+3,head:[["Otvorena","Zatvorena","Početni novac","Promet","Prebrojano","Razlika","Napomena"]],body:shifts.map(x=>[archiveDate(x.opened_at),x.closed_at?archiveDate(x.closed_at):"Otvorena",formatMoney(x.opening_cash),formatMoney(x.cash_sales),formatMoney(x.counted_cash),formatMoney(x.difference),x.notes||"—"]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
+  doc.autoTable({startY:y+3,head:[["Otvorena","Zatvorena","Početni novac","Promet","Prebrojano","Razlika","Napomena"]],body:shifts.map(x=>[archivePlainText(archiveDate(x.opened_at)),archivePlainText(x.closed_at?archiveDate(x.closed_at):"Otvorena"),formatMoney(x.opening_cash),formatMoney(x.cash_sales),formatMoney(x.counted_cash),formatMoney(x.difference),archivePlainText(x.notes||"—")]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[70,58,38]}});
  }
  doc.setFontSize(8);doc.text(archivePlainText("Ukupno porudzbina: "+orderRows.length+" | Uplata: "+payments.length+" | Aktivnosti: "+activities.length),14,doc.internal.pageSize.height-8);
  const pdfBlob=doc.output("blob"),archiveId=crypto.randomUUID();
