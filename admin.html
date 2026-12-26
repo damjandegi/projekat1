@@ -1118,6 +1118,7 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  for(const result of [paymentsRes,activityRes,shiftRes,recipesRes,inventoryRes])if(result.error)throw result.error;
  if(userRes.error||!userRes.data?.user)throw new Error("Nije moguće proveriti korisnika koji arhivira.");
  const activities=activityRes.data||[],payments=paymentsRes.data||[],shifts=shiftRes.data||[];
+ if(!orderRows.length&&!activities.length&&!shifts.length)return {archiveId:null,count:0,empty:true};
  const inventoryCosts=new Map((inventoryRes.data||[]).map(x=>[x.id,x.cost_price===null?null:Number(x.cost_price)]));
  const menuCosts=new Map();
  (recipesRes.data||[]).forEach(r=>{
@@ -1224,7 +1225,7 @@ async function maybeRunSemiannualArchive(){
  const due=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&new Date(o.created_at)>=previousStart&&new Date(o.created_at)<start);
  try{
   const result=await createAndStoreOrderArchive(due.map(o=>o.id),"semiannual",previousStart.toISOString(),start.toISOString());
-  alert("Automatska polugodišnja arhiva je sačuvana. Arhivirano porudžbina: "+result.count+".");
+  if(!result.empty)alert("Automatska polugodišnja arhiva je sačuvana. Arhivirano porudžbina: "+result.count+".");
  }catch(error){console.error("Polugodišnja arhiva nije završena:",error);alert("Polugodišnja arhiva nije završena i ništa nije obrisano: "+error.message);}
 }
 
