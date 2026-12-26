@@ -1102,12 +1102,13 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  if(!["owner","admin"].includes(currentRole))throw new Error("Samo vlasnik ili administrator mogu arhivirati porudžbine.");
  if(!window.jspdf?.jsPDF)throw new Error("PDF biblioteka nije učitana. Osveži stranicu i pokušaj ponovo.");
  const uniqueIds=[...new Set(orderIds)];
- if(!uniqueIds.length)throw new Error("Nema porudžbina za arhiviranje.");
- const {data:orderRows,error:ordersError}=await db.from("orders").select("*").eq("venue_id",currentVenueId).in("id",uniqueIds).eq("status","zavrseno").is("request_type",null);
- if(ordersError)throw ordersError;
- if(!orderRows||orderRows.length!==uniqueIds.length)throw new Error("Neke porudžbine više nisu završene ili nisu dostupne. Osveži stranicu.");
+ if(!uniqueIds.length&&archiveType!=="semiannual")throw new Error("Nema porudžbina za arhiviranje.");
+ const orderQuery=uniqueIds.length?await db.from("orders").select("*").eq("venue_id",currentVenueId).in("id",uniqueIds).eq("status","zavrseno").is("request_type",null):{data:[],error:null};
+ const orderRows=orderQuery.data||[];
+ if(orderQuery.error)throw orderQuery.error;
+ if(orderRows.length!==uniqueIds.length)throw new Error("Neke porudžbine više nisu završene ili nisu dostupne. Osveži stranicu.");
  const [paymentsRes,activityRes,shiftRes,recipesRes,inventoryRes,userRes]=await Promise.all([
-  db.from("order_payments").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds),
+  uniqueIds.length?db.from("order_payments").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds):Promise.resolve({data:[],error:null}),
   (periodStart&&periodEnd?db.from("order_activity").select("*").eq("venue_id",currentVenueId).gte("created_at",periodStart).lt("created_at",periodEnd):db.from("order_activity").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds)).order("created_at"),
   periodStart&&periodEnd?db.from("cash_shifts").select("*").eq("venue_id",currentVenueId).gte("opened_at",periodStart).lt("opened_at",periodEnd).order("opened_at"):Promise.resolve({data:[],error:null}),
   db.from("inventory_recipes").select("menu_item_id,inventory_item_id,quantity_per_item").eq("venue_id",currentVenueId),
@@ -1221,7 +1222,6 @@ async function maybeRunSemiannualArchive(){
  if(error){console.error("Provera polugodišnje arhive:",error);return;}
  if(existing?.length)return;
  const due=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&new Date(o.created_at)>=previousStart&&new Date(o.created_at)<start);
- if(!due.length)return;
  try{
   const result=await createAndStoreOrderArchive(due.map(o=>o.id),"semiannual",previousStart.toISOString(),start.toISOString());
   alert("Automatska polugodišnja arhiva je sačuvana. Arhivirano porudžbina: "+result.count+".");
