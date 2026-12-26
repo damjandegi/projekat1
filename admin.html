@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="sr">
 <head>
 <meta charset="UTF-8">
@@ -78,7 +79,6 @@ input:focus{border-color:var(--gold)}
 .finish{background:var(--green);color:white}
 .cancel-button{background:#672d32;color:white}
 .cash-button{background:#23794f;color:white}
-.card-button{background:var(--blue);color:white}
 .completed-delete{background:#672d32;color:white}
 .paid-label{display:inline-block;background:#17452f;color:#9ee3bd;border:1px solid #27764e;border-radius:7px;padding:9px;font-size:11px;font-weight:bold}
 .empty{grid-column:1/-1;text-align:center;padding:55px 15px;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:14px}
@@ -265,6 +265,12 @@ input:focus{border-color:var(--gold)}
 }
 .confirm-cancel{background:#292929;color:#fff;border:1px solid #555}
 .confirm-delete{background:#a83232;color:#fff;border:1px solid #c64b4b}
+
+.inventory-alert{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin-bottom:8px;border:1px solid #63383b;background:#291a1d;border-radius:9px}
+.inventory-alert strong{color:#ffaaaa}
+.inventory-alert.out{border-color:#a83232;background:#351719}
+.inventory-ok{padding:16px;color:#70d7a1;background:#14291f;border-radius:9px}
+.inventory-report-total{color:var(--gold2);font-size:14px;font-weight:bold;margin-bottom:12px}
 </style>
 </head>
 
@@ -354,6 +360,18 @@ input:focus{border-color:var(--gold)}
     </div>
     <div class="inventory-card"><h3>STANJE ZALIHA</h3><div id="inventoryItems" class="inventory-table-wrap"><p class="inventory-muted">Učitavanje inventara...</p></div></div>
     <div class="inventory-card">
+     <h3>UPOZORENJA O ZALIHAMA</h3>
+     <div id="inventoryAlerts"><p class="inventory-muted">Učitavanje upozorenja...</p></div>
+    </div>
+    <div class="inventory-card">
+     <h3>POTROŠNJA — POSLEDNJIH 30 DANA</h3>
+     <div id="inventoryConsumption"><p class="inventory-muted">Učitavanje izveštaja...</p></div>
+    </div>
+    <div class="inventory-card">
+     <h3>DNEVNA POTROŠNJA — POSLEDNJIH 30 DANA</h3>
+     <div id="inventoryDailyConsumption"><p class="inventory-muted">Učitavanje dnevnog izveštaja...</p></div>
+    </div>
+    <div class="inventory-card">
      <h3>RECEPTURE I NORMATIVI</h3>
      <p class="inventory-muted" style="margin-bottom:13px">Poveži stavku menija sa gotovim proizvodom ili sirovinom. Potrošnja se knjiži kada porudžbina pređe u pripremu.</p>
      <form id="inventoryRecipeForm" onsubmit="saveInventoryRecipe(event)">
@@ -389,6 +407,22 @@ input:focus{border-color:var(--gold)}
   <div class="confirm-buttons">
    <button type="button" class="confirm-cancel" onclick="closeCustomConfirm(false)">ODUSTANI</button>
    <button type="button" class="confirm-delete" onclick="closeCustomConfirm(true)">OBRIŠI</button>
+  </div>
+ </div>
+</div>
+
+
+<!-- MODAL ZA NAPLATU U KESU -->
+<div id="cashPaymentModal" class="modal hidden">
+ <div class="modal-box">
+  <h2>NAPLATA U KEŠU</h2>
+  <p id="cashPaymentOrderInfo">Iznos porudžbine: 0 RSD</p>
+  <label for="cashPaymentReceived" style="display:block;color:var(--muted);font-size:11px;margin-top:14px">PRIMLJEN IZNOS (RSD)</label>
+  <input id="cashPaymentReceived" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Unesi primljen iznos">
+  <p id="cashPaymentChange" style="color:var(--gold2);font-weight:bold">Kusur: 0 RSD</p>
+  <div class="order-buttons">
+   <button type="button" class="secondary" onclick="closeCashPayment()">ODUSTANI</button>
+   <button type="button" class="cash-button" onclick="confirmCashPayment()">POTVRDI NAPLATU</button>
   </div>
  </div>
 </div>
@@ -773,17 +807,10 @@ function renderOrders(){
   }else if(currentPage==="completed"){
    if(!order.payment_method){
     buttons+=`
-     <button class="cash-button"
-      onclick="setPayment('${order.id}','kes')">KEŠ</button>
-     <button class="card-button"
-      onclick="setPayment('${order.id}','kartica')">KARTICA</button>
+     <button class="cash-button" onclick="openCashPayment('${order.id}')">NAPLATI U KEŠU</button>
     `;
    }else{
-    buttons+=`
-     <span class="paid-label">PLAĆENO — ${
-      order.payment_method==="kes"?"KEŠ":"KARTICA"
-     }</span>
-    `;
+    buttons+=`<span class="paid-label">PLAĆENO — KEŠ</span>`;
    }
 
    if(["owner","admin"].includes(currentRole)){
@@ -893,25 +920,50 @@ async function updateStatus(orderId,newStatus){
  await loadOrders();
 }
 
-/* NAPLATA */
-async function setPayment(orderId,method){
+/* NAPLATA - SAMO KES */
+let cashPaymentOrderId=null;
+function openCashPayment(orderId){
  const order=orders.find(o=>o.id===orderId);
-
- if(!order||isWaiterRequest(order)){
-  alert("Poziv osoblju ne može da se naplati kao porudžbina.");
+ if(!order||isWaiterRequest(order)){alert("Poziv osoblju ne može da se naplati kao porudžbina.");return;}
+ if(order.status!=="zavrseno"){alert("Porudžbina mora prvo biti završena.");return;}
+ if(order.payment_method){alert("Ova porudžbina je već naplaćena.");return;}
+ cashPaymentOrderId=orderId;
+ const total=Number(order.total||0);
+ $("cashPaymentOrderInfo").textContent="Iznos porudžbine: "+formatMoney(total);
+ $("cashPaymentReceived").value=total.toFixed(2);
+ updateCashPaymentChange();
+ $("cashPaymentModal").classList.remove("hidden");
+ $("cashPaymentReceived").focus();
+}
+function closeCashPayment(){
+ $("cashPaymentModal").classList.add("hidden");
+ cashPaymentOrderId=null;
+}
+function updateCashPaymentChange(){
+ const order=orders.find(o=>o.id===cashPaymentOrderId);
+ const received=Number($("cashPaymentReceived").value||0);
+ const total=Number(order?.total||0);
+ const change=received-total;
+ $("cashPaymentChange").textContent="Kusur: "+formatMoney(change>=0?change:0)+(received<total?" · Nedostaje "+formatMoney(total-received):"");
+}
+async function confirmCashPayment(){
+ const orderId=cashPaymentOrderId;
+ const order=orders.find(o=>o.id===orderId);
+ if(!order||order.status!=="zavrseno"||order.payment_method){
+  alert("Porudžbina više nije dostupna za naplatu.");
+  closeCashPayment();
+  await loadOrders();
   return;
  }
-
- const {error}=await db.rpc("record_order_payment",{
-  p_order_id:orderId,
-  p_payment_method:method
- });
-
- if(error){
-  alert("Plaćanje nije evidentirano: "+error.message);
-  return;
- }
-
+ const received=Number($("cashPaymentReceived").value);
+ const total=Number(order.total||0);
+ if(!Number.isFinite(received)||received<total||received<=0){alert("Primljen iznos mora biti najmanje "+formatMoney(total)+".");return;}
+ const button=$("cashPaymentModal").querySelector(".cash-button");
+ button.disabled=true;
+ const {error}=await db.rpc("record_order_payment",{p_order_id:orderId,p_payment_method:"kes",p_received_amount:received});
+ button.disabled=false;
+ if(error){alert("Plaćanje nije evidentirano: "+error.message);return;}
+ closeCashPayment();
  await loadOrders();
 }
 
@@ -1237,7 +1289,7 @@ function configureRealtime(){
 
 
 /* INVENTAR */
-let inventoryItems=[],inventoryMenuItems=[],inventoryRecipes=[],inventoryMovements=[];
+let inventoryItems=[],inventoryMenuItems=[],inventoryRecipes=[],inventoryMovements=[],inventoryReportMovements=[],inventoryReportItems=[];
 
 function inventoryTypeName(type){
  return type==="ingredient"?"SIROVINA":"GOTOV PROIZVOD";
@@ -1253,13 +1305,14 @@ function movementName(type){
 async function loadInventory(){
  if(!currentVenueId||!["owner","admin"].includes(currentRole))return;
  $("inventoryItems").innerHTML='<p class="inventory-muted">Učitavanje inventara...</p>';
- const [itemsRes,menuRes,recipesRes,movementsRes]=await Promise.all([
+ const [itemsRes,menuRes,recipesRes,movementsRes,reportItemsRes]=await Promise.all([
   db.from("inventory_items").select("*").eq("venue_id",currentVenueId).eq("is_active",true).order("name"),
   db.from("menu_items").select("id,name,category").eq("venue_id",currentVenueId).order("name"),
   db.from("inventory_recipes").select("*").eq("venue_id",currentVenueId),
-  db.from("inventory_movements").select("*").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(60)
+  db.from("inventory_movements").select("*").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(60),
+  db.from("inventory_items").select("id,name,unit").eq("venue_id",currentVenueId)
  ]);
- const failed=[itemsRes,menuRes,recipesRes,movementsRes].find(r=>r.error);
+ const failed=[itemsRes,menuRes,recipesRes,movementsRes,reportItemsRes].find(r=>r.error);
  if(failed){
   console.error(failed.error);
   $("inventoryItems").innerHTML='<p class="empty">Greška pri učitavanju inventara: '+escapeHtml(failed.error.message)+'</p>';
@@ -1269,8 +1322,33 @@ async function loadInventory(){
  inventoryMenuItems=menuRes.data||[];
  inventoryRecipes=recipesRes.data||[];
  inventoryMovements=movementsRes.data||[];
+ inventoryReportItems=reportItemsRes.data||[];
+
+ // Učitavanje svih knjiženja potrošnje u poslednjih 30 dana, po stranicama.
+ inventoryReportMovements=[];
+ const reportStart=new Date();
+ reportStart.setDate(reportStart.getDate()-30);
+ const pageSize=1000;
+ for(let from=0; ; from+=pageSize){
+  const {data,error}=await db.from("inventory_movements")
+   .select("inventory_item_id,quantity_delta,movement_type,created_at")
+   .eq("venue_id",currentVenueId)
+   .eq("movement_type","order_deduction")
+   .gte("created_at",reportStart.toISOString())
+   .order("created_at",{ascending:false})
+   .range(from,from+pageSize-1);
+  if(error){
+   console.error(error);
+   $("inventoryConsumption").innerHTML='<p class="empty">Greška pri učitavanju izveštaja: '+escapeHtml(error.message)+'</p>';
+   $("inventoryDailyConsumption").innerHTML='<p class="empty">Greška pri učitavanju izveštaja: '+escapeHtml(error.message)+'</p>';
+   break;
+  }
+  inventoryReportMovements.push(...(data||[]));
+  if(!data||data.length<pageSize)break;
+ }
  renderInventory();
 }
+
 function renderInventory(){
  $("inventoryCount").textContent=inventoryItems.length;
  $("finishedCount").textContent=inventoryItems.filter(x=>x.stock_type==="finished").length;
@@ -1301,6 +1379,9 @@ function renderInventory(){
  [...document.querySelectorAll("#recipeRows .recipe-stock")].forEach(select=>{const keep=select.value;select.innerHTML=recipeInventoryOptions(keep);});
  renderInventoryRecipes();
  renderInventoryHistory();
+ renderInventoryAlerts();
+ renderInventoryConsumption();
+ renderInventoryDailyConsumption();
 }
 async function createInventoryItem(event){
  event.preventDefault();
@@ -1341,6 +1422,9 @@ async function deactivateInventoryItem(itemId){
  const {error}=await db.from("inventory_items").update({is_active:false}).eq("id",itemId).eq("venue_id",currentVenueId);
  if(error){alert("Arhiviranje nije uspelo: "+error.message);return;}
  await loadInventory();
+ renderInventoryAlerts();
+ renderInventoryConsumption();
+ renderInventoryDailyConsumption();
 }
 function recipeInventoryOptions(selectedId=""){
  return '<option value="">Izaberi sastojak...</option>'+inventoryItems.map(x=>`<option value="${x.id}" ${x.id===selectedId?"selected":""}>${escapeHtml(x.name)} (${escapeHtml(x.unit)})</option>`).join("");
@@ -1375,6 +1459,94 @@ async function saveInventoryRecipe(event){
  addRecipeRow();
  await loadInventory();
 }
+function renderInventoryAlerts(){
+ const host=$("inventoryAlerts");
+ if(!host)return;
+ const low=inventoryItems.filter(item=>Number(item.quantity)<=Number(item.min_quantity));
+ if(!low.length){
+  host.innerHTML='<div class="inventory-ok">Sve aktivne zalihe su iznad minimalnog nivoa.</div>';
+  return;
+ }
+ host.innerHTML=`
+  <p class="inventory-muted" style="margin-bottom:12px">Upozorenja: ${low.length} artikala zahteva pažnju.</p>
+  ${low.map(item=>{
+   const quantity=Number(item.quantity);
+   const minimum=Number(item.min_quantity);
+   const missing=Math.max(0,minimum-quantity);
+   const out=quantity<=0;
+   return `<div class="inventory-alert ${out?"out":""}">
+    <div><strong>${escapeHtml(item.name)}</strong>
+     <div class="inventory-muted">Stanje: ${quantity.toLocaleString("sr-RS")} ${escapeHtml(item.unit)} · Minimum: ${minimum.toLocaleString("sr-RS")} ${escapeHtml(item.unit)}</div>
+     <div class="inventory-report-total" style="margin:6px 0 0">Nabaviti najmanje: ${missing.toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(item.unit)}</div>
+    </div>
+    <span class="inventory-pill low">${out?"NEMA ZALIHA":"DOPUNITI"}</span>
+   </div>`;
+  }).join("")}
+ `;
+}
+function renderInventoryConsumption(){
+ const host=$("inventoryConsumption");
+ if(!host)return;
+ if(!inventoryReportMovements.length){
+  host.innerHTML='<p class="inventory-muted">Nema evidentirane potrošnje u poslednjih 30 dana.</p>';
+  return;
+ }
+ const totals=new Map();
+ inventoryReportMovements.forEach(m=>{
+  totals.set(m.inventory_item_id,(totals.get(m.inventory_item_id)||0)+Math.abs(Number(m.quantity_delta)));
+ });
+ const stockById=new Map(inventoryItems.map(x=>[x.id,x]));
+ const rows=[...totals.entries()].map(([id,quantity])=>({
+  name:stockById.get(id)?.name||"Arhiviran artikal",
+  unit:stockById.get(id)?.unit||"",
+  quantity
+ })).sort((a,b)=>b.quantity-a.quantity);
+ host.innerHTML=`
+  <p class="inventory-report-total">Potrošeno po recepturama u poslednjih 30 dana</p>
+  <div class="inventory-table-wrap"><table class="inventory-table">
+   <thead><tr><th>ARTIKAL</th><th>POTROŠNJA</th></tr></thead>
+   <tbody>${rows.map(item=>`<tr>
+    <td><strong>${escapeHtml(item.name)}</strong></td>
+    <td>${item.quantity.toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(item.unit)}</td>
+   </tr>`).join("")}</tbody>
+  </table></div>`;
+}
+
+function renderInventoryDailyConsumption(){
+ const host=$("inventoryDailyConsumption");
+ if(!host)return;
+ if(!inventoryReportMovements.length){
+  host.innerHTML='<p class="inventory-muted">Nema evidentirane dnevne potrošnje u poslednjih 30 dana.</p>';
+  return;
+ }
+ const itemById=new Map(inventoryReportItems.map(x=>[x.id,x]));
+ const daily=new Map();
+ inventoryReportMovements.forEach(m=>{
+  const date=new Date(m.created_at);
+  if(Number.isNaN(date.getTime()))return;
+  const dayKey=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+  const key=dayKey+"|"+m.inventory_item_id;
+  const old=daily.get(key)||{day:dayKey,itemId:m.inventory_item_id,quantity:0};
+  old.quantity+=Math.abs(Number(m.quantity_delta));
+  daily.set(key,old);
+ });
+ const rows=[...daily.values()].map(row=>{
+  const item=itemById.get(row.itemId);
+  const [year,month,day]=row.day.split("-");
+  return {...row,dateLabel:day+"."+month+"."+year,name:item?.name||"Arhiviran artikal",unit:item?.unit||""};
+ }).sort((a,b)=>b.day.localeCompare(a.day)||a.name.localeCompare(b.name,"sr"));
+ host.innerHTML=`
+  <p class="inventory-muted" style="margin-bottom:12px">Potrošnja je prikazana po danu i artiklu. Različite jedinice mere se ne sabiraju međusobno.</p>
+  <div class="inventory-table-wrap"><table class="inventory-table">
+   <thead><tr><th>DATUM</th><th>ARTIKAL</th><th>POTROŠENO</th></tr></thead>
+   <tbody>${rows.map(row=>`<tr>
+    <td>${row.dateLabel}</td>
+    <td><strong>${escapeHtml(row.name)}</strong></td>
+    <td>${row.quantity.toLocaleString("sr-RS",{maximumFractionDigits:3})} ${escapeHtml(row.unit)}</td>
+   </tr>`).join("")}</tbody>
+  </table></div>`;
+}
+
 function renderInventoryRecipes(){
  const menuById=new Map(inventoryMenuItems.map(x=>[x.id,x.name]));
  const stockById=new Map(inventoryItems.map(x=>[x.id,x]));
@@ -1413,7 +1585,9 @@ window.login=login;
 window.logout=logout;
 window.showPage=showPage;
 window.updateStatus=updateStatus;
-window.setPayment=setPayment;
+window.openCashPayment=openCashPayment;
+window.closeCashPayment=closeCashPayment;
+window.confirmCashPayment=confirmCashPayment;
 window.deleteWaiterRequest=deleteWaiterRequest;
 window.deleteOrder=deleteOrder;
 window.deleteAllCompletedOrders=deleteAllCompletedOrders;
@@ -1427,6 +1601,8 @@ window.changeInventoryStock=changeInventoryStock;
 window.deactivateInventoryItem=deactivateInventoryItem;
 window.saveInventoryRecipe=saveInventoryRecipe;
 window.deleteInventoryRecipe=deleteInventoryRecipe;
+
+$("cashPaymentReceived").addEventListener("input",updateCashPaymentChange);
 
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"){
