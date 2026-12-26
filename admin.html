@@ -302,7 +302,7 @@ input:focus{border-color:var(--gold)}
  <header class="header">
   <div class="header-brand">
    <div class="header-logo">P</div>
-   <div><h2 id="venueTitle">MANDEM BAR</h2><small>POS MANAGEMENT SYSTEM</small></div>
+   <div><h2 id="venueTitle">POS SISTEM</h2><small>POS MANAGEMENT SYSTEM</small></div>
   </div>
   <div class="user-area">
    <span id="currentUserRole" class="role-label"></span>
@@ -1198,7 +1198,7 @@ function renderFloorMap(){
  if(currentArea==="prizemlje"){
   map.innerHTML=`
    <div class="floor-plan">
-    <div class="plan-heading">MANDEM BAR · PRIZEMLJE</div>
+    <div class="plan-heading">POS SISTEM · PRIZEMLJE</div>
     <div class="ground-layout">
 
      <section class="plan-room left-room">
@@ -1213,7 +1213,7 @@ function renderFloorMap(){
      <div class="right-layout">
       <section class="plan-room bar-room">
        <div class="plan-room-title">ŠANK I BAR ZONA</div>
-       <div class="bar-counter">MANDEM BAR</div>
+       <div class="bar-counter">POS SISTEM</div>
        <div class="table-layout four-cols">
         ${tables.slice(10,18).map(t=>drawPlanTable(t)).join("")}
        </div>
@@ -1239,7 +1239,7 @@ function renderFloorMap(){
  }else if(currentArea==="prvi_sprat"){
   map.innerHTML=`
    <div class="floor-plan plan-first">
-    <div class="plan-heading">MANDEM BAR · PRVI SPRAT</div>
+    <div class="plan-heading">POS SISTEM · PRVI SPRAT</div>
     <section class="plan-room">
      <div class="plan-room-title">ZONA VELIKIH STOLOVA</div>
      <div class="table-layout four-cols">
@@ -1257,7 +1257,7 @@ function renderFloorMap(){
  }else{
   map.innerHTML=`
    <div class="floor-plan plan-garden">
-    <div class="plan-heading">MANDEM BAR · BAŠTA</div>
+    <div class="plan-heading">POS SISTEM · BAŠTA</div>
     <section class="plan-room">
      <div class="plan-room-title">BAŠTENSKA ZONA</div>
      <div class="table-layout garden-cols">
@@ -1322,7 +1322,7 @@ function savePDF(){
 let cashShifts=[],currentCashShift=null;
 function loadBusinessPage(){
  loadCashShifts();
- if(["owner","admin"].includes(currentRole)){renderBusinessAnalytics();loadEmployeeActivity();}
+ if(["owner","admin"].includes(currentRole)){$("businessAnalytics").classList.remove("hidden");$("employeeActivityCard").classList.remove("hidden");renderBusinessAnalytics();loadEmployeeActivity();}
  else{$("businessAnalytics").classList.add("hidden");$("employeeActivityCard").classList.add("hidden");}
 }
 async function loadCashShifts(){
@@ -1797,9 +1797,6 @@ window.deactivateInventoryItem=deactivateInventoryItem;
 window.saveInventoryRecipe=saveInventoryRecipe;
 window.deleteInventoryRecipe=deleteInventoryRecipe;
 window.printInventoryPurchaseList=printInventoryPurchaseList;
-window.printInventoryDailyConsumption=printInventoryDailyConsumption;
-window.openCashShift=openCashShift;
-window.closeCashShift=closeCashShift;
 window.printInventoryDailyConsumption=printInventoryDailyConsumption;
 window.openCashShift=openCashShift;
 window.closeCashShift=closeCashShift;
