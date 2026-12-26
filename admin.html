@@ -543,7 +543,7 @@ function showDashboard(){
  $("inventoryPageButton").classList.toggle("hidden",!["owner","admin"].includes(currentRole));
  $("businessPageButton").classList.toggle("hidden",!["owner","admin","staff"].includes(currentRole));
 
- showPage(["owner","admin"].includes(currentRole)?"completed":"active");
+ showPage("active");
 }
 
 async function login(){
