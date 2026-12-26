@@ -556,10 +556,22 @@ async function login(){
  }
 
  showMessage("Prijavljivanje...");
- const {error}=await db.auth.signInWithPassword({email,password});
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
 
- if(error)showMessage("Greška: "+error.message);
- else showMessage("");
+  currentUser=data.user;
+  await loadMembership();
+
+  if(!currentVenueId){
+   showMessage("Prijava je uspela, ali pristup lokalu nije učitan. Osveži stranicu i pokušaj ponovo.");
+   return;
+  }
+  showMessage("");
+ }catch(error){
+  console.error("Greška pri prijavi:",error);
+  showMessage("Greška pri prijavi: "+(error.message||"Nepoznata greška"));
+ }
 }
 
 async function logout(){
