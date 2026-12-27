@@ -318,6 +318,7 @@ input:focus{border-color:var(--gold)}
    <button id="activePageButton" class="nav-btn" onclick="showPage('active')"><span class="nav-icon">◷</span> AKTIVNE <span id="activeOrdersDot" class="notification-dot"></span></button>
    <button id="completedPageButton" class="nav-btn" onclick="showPage('completed')"><span class="nav-icon">✓</span> ZAVRŠENE</button>
    <button id="mapPageButton" class="nav-btn" onclick="showPage('map')"><span class="nav-icon">▦</span> MAPA STOLOVA</button>
+   <button id="reservationsPageButton" class="nav-btn" onclick="showPage('reservations')"><span class="nav-icon">▣</span> REZERVACIJE</button>
    <button id="inventoryPageButton" class="nav-btn hidden" onclick="showPage('inventory')"><span class="nav-icon">▤</span> INVENTAR</button>
    <button id="businessPageButton" class="nav-btn hidden" onclick="showPage('business')"><span class="nav-icon">◫</span> POSLOVANJE</button>
   </aside>
@@ -339,6 +340,22 @@ input:focus{border-color:var(--gold)}
 
    <div id="orders" class="orders-grid"><p class="empty">Učitavanje porudžbina...</p></div>
 
+      <section id="reservationsPanel" class="inventory-section hidden">
+    <div class="inventory-card">
+     <div class="inventory-purchase-heading"><h3>NOVA REZERVACIJA</h3><select id="reservationFilter" onchange="loadReservations()" style="max-width:190px"><option value="upcoming">Predstojeće</option><option value="all">Sve rezervacije</option></select></div>
+     <form id="reservationForm" class="inventory-form" onsubmit="createReservation(event)">
+      <div><label for="reservationName">Ime gosta</label><input id="reservationName" required maxlength="100" placeholder="Ime i prezime"></div>
+      <div><label for="reservationPhone">Telefon</label><input id="reservationPhone" type="tel" maxlength="40" placeholder="Kontakt telefon"></div>
+      <div><label for="reservationParty">Broj gostiju</label><input id="reservationParty" type="number" min="1" max="30" value="2" required></div>
+      <div><label for="reservationStart">Datum i vreme</label><input id="reservationStart" type="datetime-local" required></div>
+      <div><label for="reservationDuration">Trajanje (minuta)</label><select id="reservationDuration"><option value="60">60</option><option value="90" selected>90</option><option value="120">120</option><option value="150">150</option><option value="180">180</option></select></div>
+      <div><label for="reservationTable">Sto (opciono)</label><select id="reservationTable"><option value="">Bez dodeljenog stola</option></select></div>
+      <div style="grid-column:1/-1"><label for="reservationNotes">Napomena</label><input id="reservationNotes" maxlength="500" placeholder="Posebne napomene"></div>
+      <div><button class="primary" type="submit">SAČUVAJ REZERVACIJU</button></div>
+     </form>
+    </div>
+    <div class="inventory-card"><h3>SPISAK REZERVACIJA</h3><div id="reservationList" class="inventory-history">Učitavanje rezervacija...</div></div>
+   </section>
    <div id="mapPanel" class="map-panel hidden">
     <div id="floorTabs" class="floor-tabs"></div>
     <h3 id="floorTitle" class="floor-title"></h3>
@@ -478,7 +495,7 @@ input:focus{border-color:var(--gold)}
 <script>
 const SUPABASE_URL="https://yoepmgmqmoucqhdlyqaa.supabase.co";
 const SUPABASE_KEY="sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 
 let currentUser=null,currentVenueId=null,currentRole=null,currentVenueName="";
 let currentPage="active",orders=[],venueTables=[],realtimeChannel=null;
@@ -676,7 +693,7 @@ async function loadVenueName(){
 }
 
 function showPage(page){
- if(!["active","completed","map","inventory","business"].includes(page))return;
+ if(!["active","completed","map","inventory","business","reservations"].includes(page))return;
  if(page==="inventory"&&!["owner","admin"].includes(currentRole))return;
  if(page==="business"&&!["owner","admin","staff"].includes(currentRole))return;
 
@@ -686,7 +703,8 @@ function showPage(page){
  $("mapPanel").classList.toggle("hidden",page!=="map");
  $("inventoryPanel").classList.toggle("hidden",page!=="inventory");
  $("businessPanel").classList.toggle("hidden",page!=="business");
- $("stats").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business");
+ $("reservationsPanel").classList.toggle("hidden",page!=="reservations");
+ $("stats").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business"||page==="reservations");
 
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active-page"));
 
@@ -695,7 +713,8 @@ function showPage(page){
   completed:"completedPageButton",
   map:"mapPageButton",
   inventory:"inventoryPageButton",
-  business:"businessPageButton"
+  business:"businessPageButton",
+  reservations:"reservationsPageButton"
  })[page];
 
  $(button)?.classList.add("active-page");
@@ -705,7 +724,8 @@ function showPage(page){
   completed:"ZAVRŠENE PORUDŽBINE",
   map:"MAPA STOLOVA",
   inventory:"INVENTAR",
-  business:"SMENE I POSLOVANJE"
+  business:"SMENE I POSLOVANJE",
+  reservations:"REZERVACIJE"
  })[page];
 
  $("pageSubtitle").textContent=({
@@ -713,7 +733,8 @@ function showPage(page){
   completed:"Istorija isključivo završenih porudžbina",
   map:"Interaktivni tlocrt lokala",
   inventory:"Zalihe, normativi i istorija promena",
-  business:"Zaključivanje kase, rezultati i evidencija rada"
+  business:"Zaključivanje kase, rezultati i evidencija rada",
+  reservations:"Pregled i upravljanje rezervacijama gostiju"
  })[page];
 
  $("pdfButton").classList.toggle("hidden",page!=="completed");
@@ -726,6 +747,7 @@ function showPage(page){
  renderFloorMap();
  if(page==="inventory")loadInventory();
  if(page==="business")loadBusinessPage();
+ if(page==="reservations"){ $("reservationStart").value ||= localDateTimeValue(new Date(Date.now()+60*60*1000)); loadReservations(); }
 }
 
 async function loadOrders(){
@@ -2122,12 +2144,12 @@ db.auth.onAuthStateChange((event,session)=>{
   showLogin();
  }
 
- if(event==="SIGNED_IN"&&session&&!currentVenueId){
-  currentUser=session.user;
-  setTimeout(()=>loadMembership(),0);
- }
-});
+ });
 
+document.addEventListener("click",event=>{
+ const button=event.target.closest("[data-res-id][data-res-status]");
+ if(button)setReservationStatus(button.dataset.resId,button.dataset.resStatus);
+});
 checkSession();
 </script>
 
