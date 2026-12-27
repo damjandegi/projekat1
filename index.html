@@ -4,6 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#211D22">
 <script>
 // Stari NFC/QR linkovi automatski vode na novi domen uz očuvan token.
 if (window.location.hostname === "damjandegi.github.io") {
@@ -783,10 +785,13 @@ footer {
     visibility: visible;
     transform: translateX(-50%) translateY(0);
 }
+
+#guestOfflineStatus{display:none;position:sticky;top:0;z-index:9999;padding:10px 14px;background:#70451f;color:#fff2df;text-align:center;font-size:12px;font-weight:700}#guestOfflineStatus.visible{display:block}
 </style>
 </head>
 
 <body>
+<div id="guestOfflineStatus">OFFLINE — porudžbina će biti poslata kada se veza vrati. Još nije stigla u lokal.</div>
 
 <section class="hero">
     <header>
@@ -1041,38 +1046,127 @@ function showMessage(message) {
     alert(message);
 }
 
+const guestMenuCacheKey = validToken ? "mandem-menu-" + tableToken.slice(0, 12) : "";
+const guestQueueDatabase = "mandem-guest-orders";
+function openGuestQueueDatabase() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(guestQueueDatabase, 1);
+        request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains("orders")) {
+                request.result.createObjectStore("orders", { keyPath: "request_id" });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+async function guestQueueOperation(mode, action) {
+    const database = await openGuestQueueDatabase();
+    return new Promise((resolve, reject) => {
+        const transaction = database.transaction("orders", mode);
+        const request = action(transaction.objectStore("orders"));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        transaction.oncomplete = () => database.close();
+        transaction.onerror = () => { database.close(); reject(transaction.error); };
+    });
+}
+async function saveGuestOrderOffline(record) {
+    await guestQueueOperation("readwrite", store => store.put(record));
+}
+async function getQueuedGuestOrders() {
+    return await guestQueueOperation("readonly", store => store.getAll()) || [];
+}
+async function removeQueuedGuestOrder(id) {
+    await guestQueueOperation("readwrite", store => store.delete(id));
+}
+function updateGuestOfflineState() {
+    const banner = document.getElementById("guestOfflineStatus");
+    if (banner) banner.classList.toggle("visible", !navigator.onLine);
+}
+async function syncQueuedGuestOrders() {
+    if (!navigator.onLine || !validToken || !("indexedDB" in window) || syncQueuedGuestOrders.running) return;
+    syncQueuedGuestOrders.running = true;
+    try {
+        const queued = await getQueuedGuestOrders();
+        for (const record of queued) {
+            const { error } = await db.rpc("create_guest_order_offline", {
+                p_token: record.token, p_items: record.items,
+                p_request_id: record.request_id, p_expected_total: record.expected_total
+            });
+            if (error) {
+                const message = error.message || "";
+                if (/cena menija se promenila|artikal više nije dostupan|kod nije validan|istekao/i.test(message)) {
+                    await removeQueuedGuestOrder(record.request_id);
+                    menuNote.textContent = "Offline porudžbina nije poslata jer su se cene ili dostupnost promenile. Osvežite meni i pošaljite je ponovo.";
+                } else {
+                    menuNote.textContent = "Postoji " + queued.length + " porudžbina na čekanju. Slanje će se ponoviti automatski.";
+                    break;
+                }
+            } else {
+                await removeQueuedGuestOrder(record.request_id);
+                menuNote.textContent = "Offline porudžbina je uspešno prosleđena osoblju.";
+            }
+        }
+    } catch (error) {
+        console.warn("Offline red nije sinhronizovan:", error);
+    } finally {
+        syncQueuedGuestOrders.running = false;
+    }
+}
+
+
 // UČITAVANJE MENIJA DIREKTNO IZ SUPABASE-A
 async function loadGuestMenu() {
     if (!validToken) {
-        menuNote.textContent =
-            "Za poručivanje skenirajte QR kod ili NFC oznaku na stolu.";
+        menuNote.textContent = "Za poručivanje skenirajte QR kod ili NFC oznaku na stolu.";
         return;
     }
-
+    if (!navigator.onLine) {
+        const cached = localStorage.getItem(guestMenuCacheKey);
+        if (cached) {
+            try {
+                const saved = JSON.parse(cached);
+                menuRows = Array.isArray(saved.rows) ? saved.rows : [];
+                menuNote.textContent = "Prikazan je sačuvani meni (" + new Date(saved.saved_at).toLocaleString("sr-RS") + "). Cene se proveravaju pri slanju.";
+                renderGuestMenuAvailability();
+                return;
+            } catch (_) {}
+        }
+        menuNote.textContent = "Nema internet veze i meni još nije sačuvan na ovom uređaju.";
+        return;
+    }
     menuNote.textContent = "Učitavanje menija...";
-
-    const { data, error } = await db.rpc("get_guest_menu", {
-        p_token: tableToken
-    });
-
+    const { data, error } = await db.rpc("get_guest_menu", { p_token: tableToken });
     if (error) {
         console.error("Greška pri učitavanju menija:", error);
-        menuNote.textContent =
-            "Meni trenutno nije dostupan. Proverite QR/NFC kod.";
+        if (/token|nevažeći|istekao/i.test(error.message || "")) {
+            menuNote.textContent = "QR/NFC kod nije važeći ili je istekao. Obratite se osoblju.";
+            return;
+        }
+        const cached = localStorage.getItem(guestMenuCacheKey);
+        if (cached) {
+            try {
+                const saved = JSON.parse(cached);
+                menuRows = Array.isArray(saved.rows) ? saved.rows : [];
+                menuNote.textContent = "Veza sa serverom nije dostupna. Prikazan je poslednji sačuvani meni; cene će biti proverene pre slanja.";
+                renderGuestMenuAvailability();
+                return;
+            } catch (_) {}
+        }
+        menuNote.textContent = "Meni trenutno nije dostupan. Proverite internet vezu i QR/NFC kod.";
         return;
     }
-
     menuRows = Array.isArray(data) ? data : [];
+    try { localStorage.setItem(guestMenuCacheKey, JSON.stringify({ rows: menuRows, saved_at: new Date().toISOString() })); } catch (_) {}
+    menuNote.textContent = menuRows.length ? "Izaberite količinu željenih artikala." : "Trenutno nema dostupnih artikala.";
+    renderGuestMenuAvailability();
+    syncQueuedGuestOrders();
+}
 
-    menuNote.textContent = menuRows.length
-        ? "Izaberite količinu željenih artikala."
-        : "Trenutno nema dostupnih artikala.";
-
-    // Sakrij kategorije koje nemaju dostupne artikle
+function renderGuestMenuAvailability() {
     document.querySelectorAll(".card[data-category]").forEach(card => {
-        const exists = menuRows.some(
-            item => item.category === card.dataset.category
-        );
+        const exists = menuRows.some(item => item.category === card.dataset.category);
         card.style.display = exists ? "" : "none";
     });
 }
