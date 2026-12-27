@@ -1224,7 +1224,7 @@ async function deleteOrder(orderId){
  if(!confirmed)return;
  try{
   const result=await createAndStoreOrderArchive([orderId],"manual");
-  alert("PDF arhiva je sačuvana. Porudžbina je obrisana. Broj arhive: "+result.archiveId);
+  alert("PDF arhiva je sačuvana. Porudžbina je obrisana. Broj arhive: "+result.archiveId+(result.emailStatus==="sent"?" · Poslato na damjandegi1@gmail.com.":" · Mejl nije poslat — proveri status u Arhivi."));
  }catch(error){alert("Brisanje nije izvršeno. "+error.message);}
 }
 async function deleteAllCompletedOrders(){
@@ -1235,7 +1235,7 @@ async function deleteAllCompletedOrders(){
  if(!confirmed)return;
  try{
   const result=await createAndStoreOrderArchive(ids,"manual");
-  alert("PDF arhiva je sačuvana. Obrisano porudžbina: "+result.count+".");
+  alert("PDF arhiva je sačuvana. Obrisano porudžbina: "+result.count+"."+(result.emailStatus==="sent"?" Mejl je poslat na damjandegi1@gmail.com.":" Mejl nije poslat — proveri status u Arhivi."));
  }catch(error){alert("Brisanje nije izvršeno. "+error.message);}
 }
 async function loadBusinessArchives(){
