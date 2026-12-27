@@ -1480,6 +1480,63 @@ function savePDF(){
 }
 
 
+
+/* REZERVACIJE */
+function localDateTimeValue(date=new Date()){
+ const d=new Date(date.getTime()-date.getTimezoneOffset()*60000);
+ return d.toISOString().slice(0,16);
+}
+function reservationStatusLabel(status){
+ return ({pending:"NA ČEKANJU",confirmed:"POTVRĐENA",seated:"GOSTI SU STIGLI",completed:"ZAVRŠENA",cancelled:"OTKAZANA",no_show:"GOST SE NIJE POJAVIO"})[status]||status;
+}
+function fillReservationTables(){
+ const select=$("reservationTable");if(!select)return;
+ const current=select.value;
+ select.innerHTML='<option value="">Bez dodeljenog stola</option>'+venueTables.map(t=>'<option value="'+t.id+'">Sto '+escapeHtml(t.table_number)+(t.area?' · '+escapeHtml(t.area):'')+'</option>').join('');
+ if(current&&venueTables.some(t=>t.id===current))select.value=current;
+}
+async function loadReservations(){
+ if(!currentVenueId)return;
+ const host=$("reservationList");if(!host)return;
+ host.textContent="Učitavanje rezervacija...";
+ fillReservationTables();
+ const filter=$("reservationFilter")?.value||"upcoming";
+ let query=db.from("reservations").select("id,table_id,guest_name,phone,party_size,starts_at,duration_minutes,notes,status,created_at").eq("venue_id",currentVenueId).order("starts_at",{ascending:true}).limit(250);
+ if(filter==="upcoming")query=query.gte("starts_at",new Date(Date.now()-12*60*60*1000).toISOString()).not("status","in",'("cancelled","no_show","completed")');
+ const {data,error}=await query;
+ if(error){host.textContent="Greška pri učitavanju rezervacija: "+error.message;return;}
+ const tableNames=new Map(venueTables.map(t=>[t.id,t.table_number]));
+ if(!data?.length){host.innerHTML='<p class="inventory-muted">Nema rezervacija za izabrani prikaz.</p>';return;}
+ host.innerHTML=data.map(r=>{
+  const time=new Date(r.starts_at).toLocaleString("sr-RS",{dateStyle:"medium",timeStyle:"short"});
+  const button=(label,status,cls)=>'<button type="button" class="'+cls+'" data-res-id="'+r.id+'" data-res-status="'+status+'">'+label+'</button>';
+  const actions=r.status==="pending"?button("POTVRDI","confirmed","primary"):"";
+  const arrive=["pending","confirmed"].includes(r.status)?button("GOSTI STIGLI","seated","secondary"):"";
+  const finish=r.status==="seated"?button("ZAVRŠI","completed","secondary"):"";
+  const cancel=["pending","confirmed"].includes(r.status)?button("OTKAŽI","cancelled","danger"):"";
+  const absent=["pending","confirmed"].includes(r.status)?button("NIJE DOŠAO","no_show","secondary"):"";
+  return '<article class="reservation-row"><div><strong>'+escapeHtml(r.guest_name)+'</strong> · '+r.party_size+' gostiju<br><span class="inventory-muted">'+time+' · '+r.duration_minutes+' min · Sto '+escapeHtml(tableNames.get(r.table_id)||"nije dodeljen")+'</span><br><span class="inventory-muted">'+escapeHtml(r.phone||"Bez telefona")+(r.notes?" · "+escapeHtml(r.notes):"")+'</span><br><span class="inventory-pill">'+reservationStatusLabel(r.status)+'</span></div><div class="reservation-actions">'+actions+arrive+finish+cancel+absent+'</div></article>';
+ }).join("");
+}
+async function createReservation(event){
+ event.preventDefault();if(!currentVenueId||!currentUser)return;
+ const starts=new Date($("reservationStart").value);
+ if(!Number.isFinite(starts.getTime())){alert("Unesi ispravan datum i vreme.");return;}
+ const payload={venue_id:currentVenueId,table_id:$("reservationTable").value||null,guest_name:$("reservationName").value.trim(),phone:$("reservationPhone").value.trim()||null,party_size:Number($("reservationParty").value),starts_at:starts.toISOString(),duration_minutes:Number($("reservationDuration").value),notes:$("reservationNotes").value.trim()||null,created_by:currentUser.id,status:"pending"};
+ const button=event.submitter;if(button){button.disabled=true;button.textContent="ČUVANJE...";}
+ try{
+  const {error}=await db.from("reservations").insert(payload);if(error)throw error;
+  $("reservationForm").reset();$("reservationParty").value="2";$("reservationStart").value=localDateTimeValue(new Date(Date.now()+60*60*1000));$("reservationDuration").value="90";
+  await loadReservations();
+ }catch(err){alert("Rezervacija nije sačuvana: "+err.message);}
+ finally{if(button){button.disabled=false;button.textContent="SAČUVAJ REZERVACIJU";}}
+}
+async function setReservationStatus(id,status){
+ const {error}=await db.from("reservations").update({status}).eq("id",id).eq("venue_id",currentVenueId);
+ if(error){alert("Status rezervacije nije promenjen: "+error.message);return;}
+ await loadReservations();
+}
+
 /* SMENE, STATISTIKA I EVIDENCIJA ZAPOSLENIH */
 let cashShifts=[],currentCashShift=null,cashShiftUserNames=new Map();
 function loadBusinessPage(){
@@ -2003,6 +2060,9 @@ function renderInventoryHistory(){
 window.login=login;
 window.logout=logout;
 window.showPage=showPage;
+window.createReservation=createReservation;
+window.loadReservations=loadReservations;
+window.setReservationStatus=setReservationStatus;
 window.updateStatus=updateStatus;
 window.openCashPayment=openCashPayment;
 window.closeCashPayment=closeCashPayment;
@@ -2028,6 +2088,12 @@ window.openCashShift=openCashShift;
 window.closeCashShift=closeCashShift;
 
 $("cashPaymentReceived").addEventListener("input",updateCashPaymentChange);
+$("reservationStart").value=localDateTimeValue(new Date(Date.now()+60*60*1000));
+$("reservationList").addEventListener("click",event=>{const b=event.target.closest("[data-res-id]");if(b)setReservationStatus(b.dataset.resId,b.dataset.resStatus);});
+window.addEventListener("online",updateAdminOfflineState);window.addEventListener("offline",updateAdminOfflineState);
+function updateAdminOfflineState(){$("adminOfflineStatus")?.classList.toggle("visible",!navigator.onLine);}
+updateAdminOfflineState();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(e=>console.warn("Service worker nije registrovan:",e)));
 
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"){
