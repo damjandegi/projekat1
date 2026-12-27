@@ -19,12 +19,13 @@ self.addEventListener("fetch", event => {
   if (url.hostname.endsWith(".supabase.co")) return;
 
   if (request.mode === "navigate") {
+    const cacheKey = url.pathname === "/" ? "/index.html" : url.pathname;
     event.respondWith(fetch(request).then(response => {
       const copy = response.clone();
-      caches.open(SHELL_CACHE).then(cache => cache.put(request, copy));
+      caches.open(SHELL_CACHE).then(cache => cache.put(cacheKey, copy));
       return response;
     }).catch(async () => {
-      const cached = await caches.match(request);
+      const cached = await caches.match(cacheKey);
       return cached || await caches.match("/index.html") || Response.error();
     }));
     return;
