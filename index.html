@@ -1346,8 +1346,20 @@ async function prepareOrder(button) {
     button.textContent = "SLANJE...";
 
     try {
+        if (!navigator.onLine) {
+            if (partnerMode) throw new Error("Partner porudžbine nisu dostupne offline.");
+            if (!("indexedDB" in window)) throw new Error("Ovaj pregledač ne podržava offline red.");
+            const offlineEntries = Object.values(cart);
+            const offlineItems = offlineEntries.map(item => ({ id: item.id, quantity: item.quantity }));
+            const offlineTotal = getCartTotal();
+            await saveGuestOrderOffline({
+                request_id: crypto.randomUUID(), token: tableToken, items: offlineItems,
+                expected_total: Number(offlineTotal.toFixed(2)), created_at: new Date().toISOString()
+            });
+            showOrderConfirmation(offlineEntries, offlineTotal, true);
+            return;
+        }
         await refreshCartPrices();
-
         const entries = Object.values(cart);
 
         const orderItems = entries.map(item => ({
@@ -1380,11 +1392,15 @@ async function prepareOrder(button) {
 
             orderId = data.order_id;
         } else {
-            const { data, error } = await db.rpc("create_guest_order", {
-                p_token: tableToken,
-                p_items: orderItems
+            const signature = JSON.stringify({ items: orderItems, total: Number(total.toFixed(2)) });
+            if (!activeOrderRequestId || activeOrderRequestSignature !== signature) {
+                activeOrderRequestId = crypto.randomUUID();
+                activeOrderRequestSignature = signature;
+            }
+            const { data, error } = await db.rpc("create_guest_order_offline", {
+                p_token: tableToken, p_items: orderItems,
+                p_request_id: activeOrderRequestId, p_expected_total: Number(total.toFixed(2))
             });
-
             if (error) throw error;
             orderId = data;
         }
@@ -1395,8 +1411,9 @@ async function prepareOrder(button) {
 
         partnerMode = false;
         partnerPin = "";
-
-        showOrderConfirmation(entries, total);
+        activeOrderRequestId = null;
+        activeOrderRequestSignature = "";
+        showOrderConfirmation(entries, total, false);
 
     } catch (error) {
         console.error("Greška pri slanju porudžbine:", error);
@@ -1413,9 +1430,9 @@ async function prepareOrder(button) {
 }
 
 // POTVRDA PORUDŽBINE
-function showOrderConfirmation(entries, total) {
+function showOrderConfirmation(entries, total, queuedOffline = false) {
     currentView = "confirmation";
-    menuTitle.textContent = "Porudžbina je poslata";
+    menuTitle.textContent = queuedOffline ? "Porudžbina je sačuvana offline" : "Porudžbina je poslata";
     menuItems.innerHTML = "";
     menuNote.textContent = "";
 
@@ -1423,8 +1440,9 @@ function showOrderConfirmation(entries, total) {
     message.className = "empty-cart";
     message.style.lineHeight = "2";
     message.style.color = "var(--gold)";
-    message.textContent =
-        "Vaša porudžbina je uspešno poslata osoblju. Hvala!";
+    message.textContent = queuedOffline
+        ? "Porudžbina je sačuvana na ovom uređaju i biće poslata čim se internet vrati. Osoblje je još nije primilo."
+        : "Vaša porudžbina je uspešno poslata osoblju. Hvala!";
 
     menuItems.appendChild(message);
 
@@ -1717,6 +1735,16 @@ cartBar.addEventListener("click", openCart);
 
 // POČETNO STANJE
 updateCartBar();
+updateGuestOfflineState();
+window.addEventListener("online", () => {
+    updateGuestOfflineState();
+    setTimeout(syncQueuedGuestOrders, 1200);
+    loadGuestMenu();
+});
+window.addEventListener("offline", updateGuestOfflineState);
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(error => console.warn("Service worker nije registrovan:", error)));
+}
 loadGuestMenu();
 
 
