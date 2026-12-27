@@ -733,12 +733,13 @@ async function loadOrders(){
  if(ordersLoadPromise)return ordersLoadPromise;
 
  ordersLoadPromise=(async()=>{
-  const {data,error}=await db.from("orders")
-   .select("*")
-   .eq("venue_id",currentVenueId)
-   .order("created_at",{ascending:true});
-
-  if(error){
+  let data;
+  try{
+   data=await fetchArchiveRows(()=>db.from("orders")
+    .select("*")
+    .eq("venue_id",currentVenueId)
+    .order("created_at",{ascending:true}));
+  }catch(error){
    console.error("Greška pri osvežavanju porudžbina:",error);
    $("orders").innerHTML=`<p class="empty">Greška: ${escapeHtml(error.message)}</p>`;
    return;
@@ -1098,26 +1099,50 @@ function archivePlainText(value){
 function archiveDate(value){
  return new Date(value).toLocaleString("sr-RS");
 }
+async function fetchArchiveRows(queryFactory,pageSize=500){
+ const rows=[];
+ for(let from=0;;from+=pageSize){
+  const {data,error}=await queryFactory().range(from,from+pageSize-1);
+  if(error)throw error;
+  rows.push(...(data||[]));
+  if(!data||data.length<pageSize)break;
+ }
+ return rows;
+}
+
 async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodStart=null,periodEnd=null){
  if(!["owner","admin"].includes(currentRole))throw new Error("Samo vlasnik ili administrator mogu arhivirati porudžbine.");
  if(!window.jspdf?.jsPDF)throw new Error("PDF biblioteka nije učitana. Osveži stranicu i pokušaj ponovo.");
  const uniqueIds=[...new Set(orderIds)];
  if(!uniqueIds.length&&archiveType!=="semiannual")throw new Error("Nema porudžbina za arhiviranje.");
- const orderQuery=uniqueIds.length?await db.from("orders").select("*").eq("venue_id",currentVenueId).in("id",uniqueIds).eq("status","zavrseno").is("request_type",null):{data:[],error:null};
- const orderRows=orderQuery.data||[];
- if(orderQuery.error)throw orderQuery.error;
+ const orderRows=[];
+ for(let i=0;i<uniqueIds.length;i+=250){
+  const batch=uniqueIds.slice(i,i+250);
+  const rows=await fetchArchiveRows(()=>db.from("orders").select("*").eq("venue_id",currentVenueId).in("id",batch).eq("status","zavrseno").is("request_type",null));
+  orderRows.push(...rows);
+ }
  if(orderRows.length!==uniqueIds.length)throw new Error("Neke porudžbine više nisu završene ili nisu dostupne. Osveži stranicu.");
- const [paymentsRes,activityRes,shiftRes,recipesRes,inventoryRes,userRes]=await Promise.all([
-  uniqueIds.length?db.from("order_payments").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds):Promise.resolve({data:[],error:null}),
-  (periodStart&&periodEnd?db.from("order_activity").select("*").eq("venue_id",currentVenueId).gte("created_at",periodStart).lt("created_at",periodEnd):db.from("order_activity").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds)).order("created_at"),
-  periodStart&&periodEnd?db.from("cash_shifts").select("*").eq("venue_id",currentVenueId).gte("opened_at",periodStart).lt("opened_at",periodEnd).order("opened_at"):Promise.resolve({data:[],error:null}),
+ const paymentRows=[];
+ for(let i=0;i<uniqueIds.length;i+=250){
+  const batch=uniqueIds.slice(i,i+250);
+  paymentRows.push(...await fetchArchiveRows(()=>db.from("order_payments").select("*").eq("venue_id",currentVenueId).in("order_id",batch)));
+ }
+ const activityRows=uniqueIds.length||periodStart&&periodEnd
+  ?await fetchArchiveRows(()=>periodStart&&periodEnd
+    ?db.from("order_activity").select("*").eq("venue_id",currentVenueId).gte("created_at",periodStart).lt("created_at",periodEnd).order("created_at")
+    :db.from("order_activity").select("*").eq("venue_id",currentVenueId).in("order_id",uniqueIds).order("created_at"))
+  :[];
+ const shiftRows=periodStart&&periodEnd
+  ?await fetchArchiveRows(()=>db.from("cash_shifts").select("*").eq("venue_id",currentVenueId).gte("opened_at",periodStart).lt("opened_at",periodEnd).order("opened_at"))
+  :[];
+ const [recipesRes,inventoryRes,userRes]=await Promise.all([
   db.from("inventory_recipes").select("menu_item_id,inventory_item_id,quantity_per_item").eq("venue_id",currentVenueId),
   db.from("inventory_items").select("id,cost_price").eq("venue_id",currentVenueId),
   db.auth.getUser()
  ]);
- for(const result of [paymentsRes,activityRes,shiftRes,recipesRes,inventoryRes])if(result.error)throw result.error;
+ for(const result of [recipesRes,inventoryRes])if(result.error)throw result.error;
  if(userRes.error||!userRes.data?.user)throw new Error("Nije moguće proveriti korisnika koji arhivira.");
- const activities=activityRes.data||[],payments=paymentsRes.data||[],shifts=shiftRes.data||[];
+ const activities=activityRows,payments=paymentRows,shifts=shiftRows;
  if(!orderRows.length&&!activities.length&&!shifts.length)return {archiveId:null,count:0,empty:true};
  const inventoryCosts=new Map((inventoryRes.data||[]).map(x=>[x.id,x.cost_price===null?null:Number(x.cost_price)]));
  const menuCosts=new Map();
@@ -1131,9 +1156,12 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
   return {...item,archive_unit_cost:cost&&cost.complete?cost.cost:null};
  })}));
  const userIds=[...new Set([...activities.map(x=>x.user_id),...shifts.flatMap(x=>[x.opened_by,x.closed_by])].filter(Boolean))];
- const profilesRes=userIds.length?await db.from("profiles").select("user_id,display_name").in("user_id",userIds):{data:[],error:null};
- if(profilesRes.error)throw profilesRes.error;
- const names=Object.fromEntries((profilesRes.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
+ const profileRows=[];
+ for(let i=0;i<userIds.length;i+=250){
+  const batch=userIds.slice(i,i+250);
+  profileRows.push(...await fetchArchiveRows(()=>db.from("profiles").select("user_id,display_name").in("user_id",batch)));
+ }
+ const names=Object.fromEntries(profileRows.map(x=>[x.user_id,x.display_name||"Zaposleni"]));
  const snapshot={orders:archivedOrders,payments,activity:activities,shifts,employee_names:names,venue_name:currentVenueName,archived_at:new Date().toISOString(),period_start:periodStart,period_end:periodEnd};
  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
  doc.setFontSize(18);doc.text(archivePlainText(currentVenueName||"POS SISTEM"),14,16);
