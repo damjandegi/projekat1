@@ -32,10 +32,13 @@ Deno.serve(async (req: Request) => {
     });
     const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const ipHash = await hashClientIp(clientIp, expectedPin);
-    const { data: allowed, error: rateError } = await supabase.rpc("consume_partner_pin_attempt", { p_ip_hash: ipHash });
+    const pinValid = typeof pin === "string" && pin === expectedPin;
+    const { data: allowed, error: rateError } = await supabase.rpc("register_partner_pin_attempt", {
+      p_ip_hash: ipHash, p_failed: !pinValid,
+    });
     if (rateError) throw rateError;
-    if (allowed !== true) return respond({ error: "Previše PIN pokušaja. Sačekajte 15 minuta." }, 429);
-    if (typeof pin !== "string" || pin !== expectedPin) return respond({ error: "Pogrešan PIN." }, 401);
+    if (allowed !== true) return respond({ error: "Previše pogrešnih PIN pokušaja. Sačekajte 15 minuta." }, 429);
+    if (!pinValid) return respond({ error: "Pogrešan PIN." }, 401);
     if (action === "verify") return respond({ success: true });
     if (action !== "order") return respond({ error: "Nepoznata akcija." }, 400);
     if (typeof token !== "string" || !/^[0-9a-fA-F]{64}$/.test(token)) return respond({ error: "Nevažeći QR/NFC token." }, 400);
