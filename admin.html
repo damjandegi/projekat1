@@ -1206,15 +1206,15 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  if(upload.error)throw new Error("PDF nije sačuvan u privatnoj arhivi: "+upload.error.message);
  const archiveInsert=await db.from("business_archives").insert({id:archiveId,venue_id:currentVenueId,archive_type:archiveType==="semiannual"?"semiannual":"orders",period_start:periodStart,period_end:periodEnd,pdf_path:filePath,order_count:orderRows.length,payment_count:payments.length,activity_count:activities.length,created_by:userRes.data.user.id,snapshot});
  if(archiveInsert.error)throw new Error("PDF je otpremljen, ali evidencija arhive nije upisana: "+archiveInsert.error.message+". Porudžbine nisu obrisane.");
- const deletion=await db.rpc("delete_archived_orders",{p_archive_id:archiveId});
- if(deletion.error)throw new Error("Arhiva je sačuvana, ali brisanje nije izvršeno: "+deletion.error.message);
- await loadOrders();
  let emailStatus="pending";
  try{
   const mail=await db.functions.invoke("send-archive-email",{body:{archive_id:archiveId}});
   if(mail.error){console.warn("PDF je sačuvan, ali mejl nije poslat:",mail.error);emailStatus="not_configured";}
   else emailStatus=mail.data?.ok?"sent":"pending";
  }catch(mailError){console.warn("PDF je sačuvan, ali slanje mejla nije uspelo:",mailError);emailStatus="pending";}
+ const deletion=await db.rpc("delete_archived_orders",{p_archive_id:archiveId});
+ if(deletion.error)throw new Error("Arhiva je sačuvana"+(emailStatus==="sent"?" i mejl je poslat":"")+", ali brisanje nije izvršeno: "+deletion.error.message);
+ await loadOrders();
  if(currentPage==="business"){await loadEmployeeActivity();await loadBusinessArchives();await renderBusinessAnalytics();}
  return {archiveId,count:deletion.data||orderRows.length,emailStatus};
 }
