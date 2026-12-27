@@ -1552,7 +1552,7 @@ async function renderBusinessAnalytics(){
   if(period!=="all")start.setDate(start.getDate()-Number(period));
   const ar=await db.from("business_archives").select("snapshot").eq("venue_id",currentVenueId);if(ar.error)throw ar.error;
   const snapshots=(ar.data||[]).map(x=>x.snapshot||{});
-  const om=new Map();[...snapshots.flatMap(x=>x.orders||[]),...orders].forEach(x=>{if(x?.id)om.set(x.id,x);});
+  const om=new Map();snapshots.flatMap(x=>x.orders||[]).forEach(x=>{if(x?.id)om.set(x.id,{...x,_fromArchive:true});});orders.forEach(x=>{if(x?.id)om.set(x.id,x);});
   const sales=[...om.values()].filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&(period==="all"||new Date(o.created_at)>=start));
   const revenue=sales.reduce((n,o)=>n+Number(o.total||0),0),byDay=new Map(),byItem=new Map(),byWeekday=new Map(),byHour=new Map();
   sales.forEach(o=>{
@@ -1560,7 +1560,7 @@ async function renderBusinessAnalytics(){
    byDay.set(day,(byDay.get(day)||0)+Number(o.total||0));
    const wd=d.toLocaleDateString("sr-RS",{weekday:"long"});byWeekday.set(wd,(byWeekday.get(wd)||0)+Number(o.total||0));
    const hr=String(d.getHours()).padStart(2,"0")+":00";byHour.set(hr,(byHour.get(hr)||0)+1);
-   (Array.isArray(o.items)?o.items:[]).forEach(i=>{const id=i.id||i.name||"unknown",x=byItem.get(id)||{name:i.name||"Artikal",qty:0,revenue:0};const q=Number(i.quantity||1);x.qty+=q;x.revenue+=Number(i.price||0)*q;byItem.set(id,x);});
+   (Array.isArray(o.items)?o.items:[]).forEach(i=>{const id=i.id||i.name||"unknown",x=byItem.get(id)||{name:i.name||"Artikal",qty:0,revenue:0,archivedCost:0,archivedKnown:true,currentQty:0};const q=Number(i.quantity||1);x.qty+=q;x.revenue+=Number(i.price||0)*q;if(o._fromArchive){if(i.archive_unit_cost===null||i.archive_unit_cost===undefined)x.archivedKnown=false;else x.archivedCost+=Number(i.archive_unit_cost)*q;}else x.currentQty+=q;byItem.set(id,x);});
   });
   const [payments,recipes,stock]=await Promise.all([
    fetchArchiveRows(()=>db.from("order_payments").select("id,amount,payment_method,created_at").eq("venue_id",currentVenueId).order("created_at"),500),
@@ -1575,7 +1575,7 @@ async function renderBusinessAnalytics(){
   (recipes.data||[]).forEach(x=>{const c=cost.get(x.inventory_item_id),v=recipeCost.get(x.menu_item_id)||{value:0,ok:true};if(c===null||c===undefined)v.ok=false;else v.value+=Number(x.quantity_per_item)*c;recipeCost.set(x.menu_item_id,v);});
   const ids=[...byItem.keys()].filter(x=>/^[0-9a-f-]{36}$/i.test(String(x))),nr=ids.length?await db.from("menu_items").select("id,name").in("id",ids):{data:[],error:null};if(nr.error)throw nr.error;
   const nm=new Map((nr.data||[]).map(x=>[x.id,x.name]));
-  const items=[...byItem.entries()].map(([id,x])=>({name:nm.get(id)||x.name,qty:x.qty,revenue:x.revenue,margin:recipeCost.get(id)?.ok?x.revenue-x.qty*recipeCost.get(id).value:null})).sort((x,y)=>y.revenue-x.revenue);
+  const items=[...byItem.entries()].map(([id,x])=>{const rc=recipeCost.get(id),known=x.archivedKnown&&(x.currentQty===0||(!!rc&&rc.ok)),costTotal=x.archivedCost+(x.currentQty&&rc?.ok?x.currentQty*rc.value:0);return {name:nm.get(id)||x.name,qty:x.qty,revenue:x.revenue,margin:known?x.revenue-costTotal:null};}).sort((x,y)=>y.revenue-x.revenue);
   const peakDay=[...byWeekday].sort((x,y)=>y[1]-x[1])[0],peakHour=[...byHour].sort((x,y)=>y[1]-x[1])[0],days=[...byDay].sort((x,y)=>y[0].localeCompare(x[0])).slice(0,14);
   const prevStart=new Date(start);if(period!=="all")prevStart.setDate(prevStart.getDate()-Number(period));
   const prev=period==="all"?null:[...om.values()].filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&new Date(o.created_at)>=prevStart&&new Date(o.created_at)<start).reduce((n,o)=>n+Number(o.total||0),0);
