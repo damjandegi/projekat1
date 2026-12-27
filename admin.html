@@ -1602,14 +1602,16 @@ async function loadEmployeeActivity(){
    fetchArchiveRows(()=>db.from("cash_shifts").select("id,opened_by,closed_by,opened_at,closed_at,opening_cash,cash_sales,expected_cash,counted_cash,difference,notes,status").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}),500),
    fetchArchiveRows(()=>db.from("order_payments").select("id,order_id,amount,payment_method,paid_by,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}),500),
    db.from("venue_members").select("user_id,role,is_active").eq("venue_id",currentVenueId),
-   db.from("profiles").select("user_id,display_name,is_active").limit(1000),
    db.from("business_archives").select("snapshot").eq("venue_id",currentVenueId)
   ]);
-  for(const x of [m,pr,ar])if(x.error)throw x.error;
+  for(const x of [m,ar])if(x.error)throw x.error;
   const snaps=(ar.data||[]).map(x=>x.snapshot||{}),unique=rows=>{const map=new Map();(rows||[]).forEach(x=>{if(x?.id)map.set(x.id,x);});return [...map.values()];};
   const activity=unique(snaps.flatMap(x=>x.activity||[]).concat(a)),shifts=unique(snaps.flatMap(x=>x.shifts||[]).concat(sh)),payments=unique(snaps.flatMap(x=>x.payments||[]).concat(p));
   const within=d=>period==="all"||new Date(d)>=start,acts=activity.filter(x=>within(x.created_at)),shiftRows=shifts.filter(x=>within(x.opened_at)||(x.closed_at&&within(x.closed_at))),paid=payments.filter(x=>within(x.created_at));
-  const profiles=new Map((pr.data||[]).map(x=>[x.user_id,x])),name=id=>profiles.get(id)?.display_name||"Zaposleni",stats=new Map();
+  const userIds=[...new Set([...(m.data||[]).map(x=>x.user_id),...acts.map(x=>x.user_id),...shiftRows.flatMap(x=>[x.opened_by,x.closed_by]),...paid.map(x=>x.paid_by)].filter(Boolean))];
+  const profileResult=userIds.length?await db.from("profiles").select("user_id,display_name").in("user_id",userIds):{data:[],error:null};
+  if(profileResult.error)throw profileResult.error;
+  const profiles=new Map((profileResult.data||[]).map(x=>[x.user_id,x])),name=id=>profiles.get(id)?.display_name||"Zaposleni",stats=new Map();
   const get=id=>{if(!stats.has(id))stats.set(id,{amount:0,payments:0,actions:0,shifts:0,hours:0});return stats.get(id);};
   paid.forEach(x=>{if(x.paid_by){const z=get(x.paid_by);z.amount+=Number(x.amount||0);z.payments++;}});
   acts.forEach(x=>{if(x.user_id)get(x.user_id).actions++;});
