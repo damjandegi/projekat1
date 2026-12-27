@@ -2091,7 +2091,23 @@ $("cashPaymentReceived").addEventListener("input",updateCashPaymentChange);
 $("reservationStart").value=localDateTimeValue(new Date(Date.now()+60*60*1000));
 $("reservationList").addEventListener("click",event=>{const b=event.target.closest("[data-res-id]");if(b)setReservationStatus(b.dataset.resId,b.dataset.resStatus);});
 window.addEventListener("online",updateAdminOfflineState);window.addEventListener("offline",updateAdminOfflineState);
-function updateAdminOfflineState(){$("adminOfflineStatus")?.classList.toggle("visible",!navigator.onLine);}
+function updateAdminOfflineState(){
+ const offline=!navigator.onLine;
+ $("adminOfflineStatus")?.classList.toggle("visible",offline);
+ document.body.classList.toggle("is-offline",offline);
+}
+document.addEventListener("click",event=>{
+ if(navigator.onLine)return;
+ const button=event.target.closest("button");
+ if(!button||button.closest(".nav-btn")||button.classList.contains("logout"))return;
+ event.preventDefault();event.stopImmediatePropagation();
+ alert("Ova radnja zahteva internet vezu. Podaci se ne menjaju dok se veza ne vrati.");
+},true);
+document.addEventListener("submit",event=>{
+ if(navigator.onLine)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ alert("Ova radnja zahteva internet vezu. Podaci se ne menjaju dok se veza ne vrati.");
+},true);
 updateAdminOfflineState();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(e=>console.warn("Service worker nije registrovan:",e)));
 
