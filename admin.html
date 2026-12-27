@@ -1127,7 +1127,7 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
   const batch=uniqueIds.slice(i,i+250);
   paymentRows.push(...await fetchArchiveRows(()=>db.from("order_payments").select("*").eq("venue_id",currentVenueId).in("order_id",batch)));
  }
- const activityRows=archiveType==="activity"
+ const activityRows=archiveType==="completed_batch"||archiveType==="activity"
   ?await fetchArchiveRows(()=>db.from("order_activity").select("*").eq("venue_id",currentVenueId).order("created_at"))
   :uniqueIds.length||periodStart&&periodEnd
   ?await fetchArchiveRows(()=>periodStart&&periodEnd
@@ -1220,18 +1220,6 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  if(currentPage==="business"){await loadEmployeeActivity();await loadBusinessArchives();await renderBusinessAnalytics();}
  return {archiveId,count:deletion.data||orderRows.length,emailStatus};
 }
-async function archiveEmployeeActivity(){
- if(!["owner","admin"].includes(currentRole))return;
- const {count,error}=await db.from("order_activity").select("id",{count:"exact",head:true}).eq("venue_id",currentVenueId);
- if(error){alert("Ne mogu da učitam aktivnosti: "+error.message);return;}
- if(!count){alert("Nema aktivnosti za arhiviranje.");return;}
- const confirmed=await siteConfirm("Napraviće se PDF sa svih "+count+" aktivnosti. Tek kada PDF i arhivski zapis budu uspešno sačuvani, te aktivnosti će biti uklonjene iz poslednjih događaja. Ostaju trajno dostupne u PDF arhivi. Nastaviti?","SAČUVAJ AKTIVNOSTI U PDF");
- if(!confirmed)return;
- try{
-  const result=await createAndStoreOrderArchive([],"activity");
-  alert("PDF sa "+count+" aktivnostima je sačuvan. Aktivnosti su uklonjene iz poslednjih događaja."+(result.emailStatus==="sent"?" Mejl je poslat.":" Mejl nije poslat — PDF je sačuvan u Arhivi."));
- }catch(error){alert("Aktivnosti nisu obrisane. "+error.message);}
-}
 async function deleteOrder(orderId){
  if(!["owner","admin"].includes(currentRole))return;
  const confirmed=await siteConfirm("Pre brisanja sistem će napraviti i sačuvati PDF arhivu porudžbine i aktivnosti zaposlenih. Ako PDF ne može da se sačuva, brisanje neće biti izvršeno. Nastaviti?","ARHIVIRAJ PA OBRIŠI");
@@ -1245,10 +1233,10 @@ async function deleteAllCompletedOrders(){
  if(!["owner","admin"].includes(currentRole))return;
  const ids=orders.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)).map(o=>o.id);
  if(!ids.length){alert("Nema završenih porudžbina za brisanje.");return;}
- const confirmed=await siteConfirm("Sistem će prvo napraviti jedan PDF sa svim "+ids.length+" završenim porudžbinama, uplatama i povezanim aktivnostima zaposlenih. Ako PDF ili arhivski zapis ne uspe da se sačuva, ništa neće biti obrisano. Nastaviti?","ARHIVIRAJ PA OBRIŠI SVE");
+ const confirmed=await siteConfirm("Sistem će prvo napraviti jedan PDF sa svim "+ids.length+" završenim porudžbinama, uplatama i kompletnom evidencijom aktivnosti zaposlenih. Nakon uspešnog čuvanja, arhivirane porudžbine i sve aktivnosti biće uklonjene iz aktivne evidencije. Ako PDF ili arhivski zapis ne uspe da se sačuva, ništa neće biti obrisano. Nastaviti?","ARHIVIRAJ PA OBRIŠI SVE");
  if(!confirmed)return;
  try{
-  const result=await createAndStoreOrderArchive(ids,"manual");
+  const result=await createAndStoreOrderArchive(ids,"completed_batch");
   alert("PDF arhiva je sačuvana. Obrisano porudžbina: "+result.count+"."+(result.emailStatus==="sent"?" Mejl je poslat na damjandegi1@gmail.com.":" Mejl nije poslat — proveri status u Arhivi."));
  }catch(error){alert("Brisanje nije izvršeno. "+error.message);}
 }
@@ -1639,7 +1627,7 @@ async function loadEmployeeActivity(){
   const rows=events.map(x=>"<tr><td>"+new Date(x.at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(x.uid?name(x.uid):"Gost / QR")+"</td><td><strong>"+escapeHtml(x.action)+"</strong></td><td>"+escapeHtml(x.table)+"</td><td>"+escapeHtml(x.detail)+"</td></tr>").join("");
   host.innerHTML="<div class=\"stats\" style=\"margin:12px 0 16px\"><div class=\"stat green\"><span>NAPLAĆENO</span><strong>"+formatMoney(paid.reduce((n,x)=>n+Number(x.amount||0),0))+"</strong></div><div class=\"stat blue\"><span>UPLATE</span><strong>"+paid.length+"</strong></div><div class=\"stat gold\"><span>AKTIVNOSTI</span><strong>"+acts.length+"</strong></div></div>"+
    "<h4>UČINAK ZAPOSLENIH</h4><p class=\"inventory-muted\" style=\"margin:6px 0 10px\">Naplate se pripisuju zaposlenom evidentiranom kao primalac uplate. Trajanje se računa samo za zatvorene smene.</p><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>ZAPOSLENI</th><th>ULOGA</th><th>NAPLAĆENO</th><th>UPLATE</th><th>AKTIVNOSTI</th><th>SMENE</th><th>TRAJANJE</th><th>RAZLIKA U KASI</th></tr></thead><tbody>"+(employees||"<tr><td colspan=\"8\">Nema aktivnih članova.</td></tr>")+"</tbody></table></div>"+
-   "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px 0 8px\"><h4 style=\"margin:0\">DETALJNA EVIDENCIJA · POSLEDNJIH 200 DOGAĐAJA</h4><button class=\"btn btn-secondary\" type=\"button\" onclick=\"archiveEmployeeActivity()\">SAČUVAJ AKTIVNOSTI U PDF</button></div><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>DETALJI</th></tr></thead><tbody>"+(rows||"<tr><td colspan=\"5\">Još nema događaja.</td></tr>")+"</tbody></table></div>";
+   "<h4 style=\"margin:20px 0 8px\">DETALJNA EVIDENCIJA · POSLEDNJIH 200 DOGAĐAJA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>DETALJI</th></tr></thead><tbody>"+(rows||"<tr><td colspan=\"5\">Još nema događaja.</td></tr>")+"</tbody></table></div>";
  }catch(err){console.error(err);host.textContent="Greška pri učitavanju zaposlenih i smena: "+err.message;}
 }
 function printInventoryDailyConsumption(){
