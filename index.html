@@ -1742,6 +1742,7 @@ window.addEventListener("online", () => {
     loadGuestMenu();
 });
 window.addEventListener("offline", updateGuestOfflineState);
+setInterval(() => { if (navigator.onLine) syncQueuedGuestOrders(); }, 30000);
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(error => console.warn("Service worker nije registrovan:", error)));
 }
