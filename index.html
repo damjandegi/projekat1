@@ -4,6 +4,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+// Stari NFC/QR linkovi automatski vode na novi domen uz očuvan token.
+if (window.location.hostname === "damjandegi.github.io") {
+    window.location.replace(
+        "https://mandem.digital/" + window.location.search + window.location.hash
+    );
+}
+</script>
 <title>POS Sistem - Digitalni meni</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
