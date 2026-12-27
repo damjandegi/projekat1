@@ -1593,13 +1593,13 @@ async function renderBusinessAnalytics(){
 }
 async function loadEmployeeActivity(){
  const host=$("employeeActivity");if(!host||!["owner","admin"].includes(currentRole))return;
- const [activityResult,shiftResult]=await Promise.all([
-  db.from("order_activity").select("id,order_id,user_id,action,old_value,new_value,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(150),
-  db.from("cash_shifts").select("id,opened_by,closed_by,opened_at,closed_at,opening_cash,cash_sales,expected_cash,counted_cash,difference,notes,status").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}).limit(75)
- ]);
- if(activityResult.error){host.textContent="Greška pri učitavanju aktivnosti: "+activityResult.error.message;return;}
- if(shiftResult.error){host.textContent="Greška pri učitavanju smena: "+shiftResult.error.message;return;}
- const activity=activityResult.data||[],shifts=shiftResult.data||[];
+ let activity=[],shifts=[];
+ try{
+  [activity,shifts]=await Promise.all([
+   fetchArchiveRows(()=>db.from("order_activity").select("id,order_id,user_id,action,old_value,new_value,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}),500),
+   fetchArchiveRows(()=>db.from("cash_shifts").select("id,opened_by,closed_by,opened_at,closed_at,opening_cash,cash_sales,expected_cash,counted_cash,difference,notes,status").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}),500)
+  ]);
+ }catch(error){host.textContent="Greška pri učitavanju kompletne evidencije zaposlenih i smena: "+error.message;return;}
  const ids=[...new Set([...activity.map(x=>x.user_id),...shifts.flatMap(x=>[x.opened_by,x.closed_by])].filter(Boolean))];
  const profileResult=ids.length?await db.from("profiles").select("user_id,display_name").in("user_id",ids):{data:[],error:null};
  if(profileResult.error){host.textContent="Greška pri učitavanju imena zaposlenih: "+profileResult.error.message;return;}
