@@ -1209,8 +1209,14 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
  const deletion=await db.rpc("delete_archived_orders",{p_archive_id:archiveId});
  if(deletion.error)throw new Error("Arhiva je sačuvana, ali brisanje nije izvršeno: "+deletion.error.message);
  await loadOrders();
+ let emailStatus="pending";
+ try{
+  const mail=await db.functions.invoke("send-archive-email",{body:{archive_id:archiveId}});
+  if(mail.error){console.warn("PDF je sačuvan, ali mejl nije poslat:",mail.error);emailStatus="not_configured";}
+  else emailStatus=mail.data?.ok?"sent":"pending";
+ }catch(mailError){console.warn("PDF je sačuvan, ali slanje mejla nije uspelo:",mailError);emailStatus="pending";}
  if(currentPage==="business"){await loadEmployeeActivity();await loadBusinessArchives();await renderBusinessAnalytics();}
- return {archiveId,count:deletion.data||orderRows.length};
+ return {archiveId,count:deletion.data||orderRows.length,emailStatus};
 }
 async function deleteOrder(orderId){
  if(!["owner","admin"].includes(currentRole))return;
@@ -1234,10 +1240,18 @@ async function deleteAllCompletedOrders(){
 }
 async function loadBusinessArchives(){
  const host=$("businessArchives");if(!host||!["owner","admin"].includes(currentRole))return;
- const {data,error}=await db.from("business_archives").select("id,archive_type,period_start,period_end,pdf_path,order_count,payment_count,activity_count,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await db.from("business_archives").select("id,archive_type,period_start,period_end,pdf_path,order_count,payment_count,activity_count,created_at,email_status,email_recipient").eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(100);
  if(error){host.textContent="Greška pri učitavanju arhive: "+error.message;return;}
  if(!data?.length){host.textContent="Još nema sačuvanih arhiva.";return;}
- host.innerHTML="<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>DATUM</th><th>VRSTA</th><th>PORUDŽBINE</th><th>UPLATE</th><th>AKTIVNOSTI</th><th>PDF</th></tr></thead><tbody>"+data.map(a=>"<tr><td>"+archiveDate(a.created_at)+"</td><td>"+(a.archive_type==="semiannual"?"POLUGODIŠNJA":"RUČNA")+"</td><td>"+a.order_count+"</td><td>"+a.payment_count+"</td><td>"+a.activity_count+"</td><td><button class=\"secondary\" type=\"button\" onclick=\"openBusinessArchivePdf('"+a.id+"')\">OTVORI PDF</button></td></tr>").join("")+"</tbody></table></div>";
+ host.innerHTML="<div class=\\"inventory-table-wrap\\"><table class=\\"inventory-table\\"><thead><tr><th>DATUM</th><th>VRSTA</th><th>PORUDŽBINE</th><th>UPLATE</th><th>AKTIVNOSTI</th><th>MEJL</th><th>PDF</th></tr></thead><tbody>"+data.map(a=>"<tr><td>"+archiveDate(a.created_at)+"</td><td>"+(a.archive_type==="semiannual"?"POLUGODIŠNJA":"RUČNA")+"</td><td>"+a.order_count+"</td><td>"+a.payment_count+"</td><td>"+a.activity_count+"</td><td>"+(a.email_status==="sent"?"POSLAT":a.email_status==="failed"?"GREŠKA":a.email_status==="not_configured"?"NIJE PODEŠEN":"NA ČEKANJU")+"<div class=\\"inventory-muted\\">"+escapeHtml(a.email_recipient||"damjandegi1@gmail.com")+"</div>"+(a.email_status!=="sent"?"<button class=\\"secondary\\" type=\\"button\\" onclick=\\"resendBusinessArchiveEmail('"+a.id+"')\\">POŠALJI / PONOVI</button>":"")+"</td><td><button class=\\"secondary\\" type=\\"button\\" onclick=\\"openBusinessArchivePdf('"+a.id+"')\\">OTVORI PDF</button></td></tr>").join("")+"</tbody></table></div>";
+}
+async function resendBusinessArchiveEmail(id){
+ if(!["owner","admin"].includes(currentRole))return;
+ const {data,error}=await db.functions.invoke("send-archive-email",{body:{archive_id:id}});
+ if(error){alert("PDF je sačuvan, ali mejl nije poslat. Proveri podešavanje slanja: "+error.message);await loadBusinessArchives();return;}
+ if(data?.ok)alert(data.already_sent?"Ova arhiva je već poslata na damjandegi1@gmail.com.":"PDF je poslat na damjandegi1@gmail.com.");
+ else alert("Mejl nije poslat: "+(data?.error||"Nepoznata greška."));
+ await loadBusinessArchives();
 }
 async function openBusinessArchivePdf(id){
  const pdfWindow=window.open("about:blank","_blank");
@@ -2000,6 +2014,7 @@ window.saveInventoryRecipe=saveInventoryRecipe;
 window.deleteInventoryRecipe=deleteInventoryRecipe;
 window.printInventoryPurchaseList=printInventoryPurchaseList;
 window.printInventoryDailyConsumption=printInventoryDailyConsumption;
+window.resendBusinessArchiveEmail=resendBusinessArchiveEmail;
 window.openCashShift=openCashShift;
 window.closeCashShift=closeCashShift;
 
