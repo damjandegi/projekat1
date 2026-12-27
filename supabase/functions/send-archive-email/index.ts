@@ -31,7 +31,8 @@ Deno.serve(async (req: Request) => {
   const { data: archive, error: archiveError } = await admin.from("business_archives")
     .select("id,venue_id,pdf_path,archive_type,period_start,period_end,order_count,payment_count,activity_count,email_status,email_recipient")
     .eq("id", input.archive_id).maybeSingle();
-  if (archiveError || !archive) return json({ error: "Arhiva nije pronađena." }, 404);
+  if (archiveError) { console.error("Archive lookup failed:", archiveError.message, archiveError.code, archiveError.details, archiveError.hint); return json({ error: "Greška pri čitanju arhive.", diagnostic: archiveError.message, code: archiveError.code || null }, 500); }
+  if (!archive) return json({ error: "Arhiva nije pronađena." }, 404);
   const { data: membership, error: membershipError } = await admin.from("venue_members")
     .select("role,is_active").eq("user_id", authData.user.id).eq("venue_id", archive.venue_id).maybeSingle();
   if (membershipError || !membership?.is_active || !["owner", "admin"].includes(membership.role)) {
