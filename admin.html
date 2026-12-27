@@ -1222,9 +1222,8 @@ async function createAndStoreOrderArchive(orderIds,archiveType="manual",periodSt
 }
 async function archiveEmployeeActivity(){
  if(!["owner","admin"].includes(currentRole))return;
- const {data,error}=await db.from("order_activity").select("id",{count:"exact"}).eq("venue_id",currentVenueId);
+ const {count,error}=await db.from("order_activity").select("id",{count:"exact",head:true}).eq("venue_id",currentVenueId);
  if(error){alert("Ne mogu da učitam aktivnosti: "+error.message);return;}
- const count=data?.length||0;
  if(!count){alert("Nema aktivnosti za arhiviranje.");return;}
  const confirmed=await siteConfirm("Napraviće se PDF sa svih "+count+" aktivnosti. Tek kada PDF i arhivski zapis budu uspešno sačuvani, te aktivnosti će biti uklonjene iz poslednjih događaja. Ostaju trajno dostupne u PDF arhivi. Nastaviti?","SAČUVAJ AKTIVNOSTI U PDF");
  if(!confirmed)return;
