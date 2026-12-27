@@ -786,6 +786,21 @@ footer {
 }
 
 #guestOfflineStatus{display:none;position:sticky;top:0;z-index:9999;padding:10px 14px;background:#70451f;color:#fff2df;text-align:center;font-size:12px;font-weight:700}#guestOfflineStatus.visible{display:block}
+.public-reservation{display:none;max-width:760px;margin:30px auto 42px;padding:28px;background:#302930;border:1px solid rgba(229,184,121,.35);border-radius:18px;color:#F7F1EC}
+.public-reservation.visible{display:block}
+.public-reservation h2{font-family:'Playfair Display',serif;color:#E5B879;font-size:30px;margin-bottom:8px}
+.public-reservation p{color:#d5c9c0;line-height:1.5;margin-bottom:18px}
+.reservation-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.reservation-field{display:flex;flex-direction:column;gap:6px}
+.reservation-field.full{grid-column:1/-1}
+.reservation-field label{font-size:12px;font-weight:700;color:#E5B879}
+.reservation-field input,.reservation-field textarea{width:100%;padding:12px;border:1px solid #65545e;border-radius:9px;background:#211D22;color:#F7F1EC;font:inherit}
+.reservation-field textarea{min-height:76px;resize:vertical}
+.reservation-submit{grid-column:1/-1;padding:14px;border:0;border-radius:9px;background:#E5B879;color:#211D22;font-weight:800;cursor:pointer}
+.reservation-submit:disabled{opacity:.6;cursor:wait}
+.reservation-feedback{grid-column:1/-1;min-height:20px;font-size:13px;color:#E5B879}
+@media(max-width:600px){.public-reservation{margin:20px 14px 32px;padding:20px}.public-reservation h2{font-size:25px}.reservation-form{grid-template-columns:1fr}.reservation-field.full,.reservation-submit,.reservation-feedback{grid-column:1}}
+
 </style>
 </head>
 
@@ -807,6 +822,35 @@ footer {
     <div class="hero-title">
         <h1>DIGITALNI MENI</h1>
     </div>
+</section>
+
+<section class="public-reservation" id="publicReservation">
+    <h2>Rezervišite svoj sto</h2>
+    <p>Pošaljite zahtev za rezervaciju. Rezervacija važi tek kada je osoblje potvrdi.</p>
+    <form class="reservation-form" id="publicReservationForm">
+        <div class="reservation-field">
+            <label for="reservationGuestName">Ime i prezime</label>
+            <input id="reservationGuestName" name="guest_name" type="text" minlength="2" maxlength="120" autocomplete="name" required>
+        </div>
+        <div class="reservation-field">
+            <label for="reservationPhone">Broj telefona</label>
+            <input id="reservationPhone" name="phone" type="tel" minlength="8" maxlength="24" autocomplete="tel" placeholder="06x xxx xxxx" required>
+        </div>
+        <div class="reservation-field">
+            <label for="reservationPartySize">Broj gostiju</label>
+            <input id="reservationPartySize" name="party_size" type="number" min="1" max="30" value="2" required>
+        </div>
+        <div class="reservation-field">
+            <label for="reservationDateTime">Datum i vreme</label>
+            <input id="reservationDateTime" name="starts_at" type="datetime-local" required>
+        </div>
+        <div class="reservation-field full">
+            <label for="reservationNotes">Napomena (opciono)</label>
+            <textarea id="reservationNotes" name="notes" maxlength="500" placeholder="Posebne želje..."></textarea>
+        </div>
+        <button class="reservation-submit" id="reservationSubmit" type="submit">POŠALJI ZAHTEV</button>
+        <div class="reservation-feedback" id="reservationFeedback" role="status" aria-live="polite"></div>
+    </form>
 </section>
 
 <main>
@@ -995,9 +1039,29 @@ const SUPABASE_KEY = "sb_publishable_3BVTXQGSNDNrMq8Nf9uPuw_CHmDdFpo";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // GOST PRISTUPA MENIJU ISKLJUČIVO PREKO QR/NFC TOKENA
-const tableToken = new URLSearchParams(window.location.search).get("token");
+const pageParams = new URLSearchParams(window.location.search);
+const tableToken = pageParams.get("token");
 const validToken = typeof tableToken === "string" &&
     /^[0-9a-fA-F]{64}$/.test(tableToken);
+// Javna rezervacija postoji samo na kanonskom domenu i samo bez token parametra.
+const showPublicReservation = window.location.hostname === "mandem.digital" && !pageParams.has("token");
+const publicReservation = document.getElementById("publicReservation");
+const publicReservationForm = document.getElementById("publicReservationForm");
+const reservationFeedback = document.getElementById("reservationFeedback");
+const reservationSubmit = document.getElementById("reservationSubmit");
+const reservationDateTime = document.getElementById("reservationDateTime");
+if (showPublicReservation) {
+    publicReservation.classList.add("visible");
+    document.getElementById("waiterButton").style.display = "none";
+    const minReservationDate = new Date(Date.now() + 30 * 60 * 1000);
+    const maxReservationDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+    const toLocalInputValue = date => {
+        const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+        return local.toISOString().slice(0, 16);
+    };
+    reservationDateTime.min = toLocalInputValue(minReservationDate);
+    reservationDateTime.max = toLocalInputValue(maxReservationDate);
+}
 
 const cart = {};
 let menuRows = [];
@@ -1114,6 +1178,51 @@ async function syncQueuedGuestOrders() {
     }
 }
 
+
+// JAVNA REZERVACIJA — samo domen mandem.digital bez QR/NFC tokena
+if (showPublicReservation && publicReservationForm) {
+    publicReservationForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!navigator.onLine) {
+            reservationFeedback.textContent = "Za slanje rezervacije potrebna je internet veza.";
+            return;
+        }
+        if (reservationSubmit.disabled) return;
+        const guestName = document.getElementById("reservationGuestName").value.trim();
+        const phone = document.getElementById("reservationPhone").value.trim();
+        const partySize = Number(document.getElementById("reservationPartySize").value);
+        const startsAtValue = reservationDateTime.value;
+        const notes = document.getElementById("reservationNotes").value.trim();
+        if (!startsAtValue || !Number.isFinite(new Date(startsAtValue).getTime())) {
+            reservationFeedback.textContent = "Izaberite ispravan datum i vreme.";
+            return;
+        }
+        reservationSubmit.disabled = true;
+        reservationSubmit.textContent = "ŠALJEM...";
+        reservationFeedback.textContent = "";
+        try {
+            const { data, error } = await db.rpc("create_guest_reservation", {
+                p_guest_name: guestName,
+                p_phone: phone,
+                p_party_size: partySize,
+                p_starts_at: new Date(startsAtValue).toISOString(),
+                p_notes: notes || null
+            });
+            if (error) throw error;
+            reservationFeedback.textContent = "Zahtev je poslat. Osoblje će vas kontaktirati radi potvrde.";
+            publicReservationForm.reset();
+            document.getElementById("reservationPartySize").value = "2";
+            const nextMin = new Date(Date.now() + 30 * 60 * 1000);
+            reservationDateTime.min = new Date(nextMin.getTime() - nextMin.getTimezoneOffset() * 60000).toISOString().slice(0,16);
+        } catch (error) {
+            console.error("Greška pri slanju rezervacije:", error);
+            reservationFeedback.textContent = error.message || "Rezervacija trenutno nije mogla da se pošalje. Pokušajte ponovo.";
+        } finally {
+            reservationSubmit.disabled = false;
+            reservationSubmit.textContent = "POŠALJI ZAHTEV";
+        }
+    });
+}
 
 // UČITAVANJE MENIJA DIREKTNO IZ SUPABASE-A
 async function loadGuestMenu() {
