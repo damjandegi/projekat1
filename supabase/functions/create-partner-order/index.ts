@@ -30,20 +30,12 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const ipHash = await hashClientIp(forwarded, expectedPin);
-    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const { count, error: limitError } = await supabase.from("partner_action_events")
-      .select("id", { count: "exact", head: true }).eq("ip_hash", ipHash)
-      .eq("action", "pin_failed").gte("created_at", since);
-    if (limitError) throw limitError;
-    if ((count ?? 0) >= 5) return respond({ error: "Previše pogrešnih PIN pokušaja. Sačekajte 15 minuta." }, 429);
-    if (typeof pin !== "string" || pin !== expectedPin) {
-      const { error: logError } = await supabase.from("partner_action_events")
-        .insert({ ip_hash: ipHash, action: "pin_failed" });
-      if (logError) throw logError;
-      return respond({ error: "Pogrešan PIN." }, 401);
-    }
+    const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ipHash = await hashClientIp(clientIp, expectedPin);
+    const { data: allowed, error: rateError } = await supabase.rpc("consume_partner_pin_attempt", { p_ip_hash: ipHash });
+    if (rateError) throw rateError;
+    if (allowed !== true) return respond({ error: "Previše PIN pokušaja. Sačekajte 15 minuta." }, 429);
+    if (typeof pin !== "string" || pin !== expectedPin) return respond({ error: "Pogrešan PIN." }, 401);
     if (action === "verify") return respond({ success: true });
     if (action !== "order") return respond({ error: "Nepoznata akcija." }, 400);
     if (typeof token !== "string" || !/^[0-9a-fA-F]{64}$/.test(token)) return respond({ error: "Nevažeći QR/NFC token." }, 400);
