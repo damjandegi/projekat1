@@ -423,7 +423,7 @@ input:focus{border-color:var(--gold)}
      <div id="businessAnalyticsContent" class="inventory-muted" style="margin-top:14px">Učitavanje statistike...</div>
     </div>
     <div id="employeeActivityCard" class="inventory-card">
-     <h3>AKTIVNOST ZAPOSLENIH</h3>
+     <div class="inventory-purchase-heading"><h3>KONTROLA ZAPOSLENIH I SMENA</h3><select id="employeePeriod" onchange="loadEmployeeActivity()" style="max-width:180px"><option value="7">Poslednjih 7 dana</option><option value="30" selected>Poslednjih 30 dana</option><option value="90">Poslednjih 90 dana</option><option value="all">Sve vreme</option></select></div>
      <div id="employeeActivity" class="inventory-muted">Učitavanje aktivnosti...</div>
     </div>
     <div id="businessArchiveCard" class="inventory-card">
@@ -1546,80 +1546,85 @@ async function closeCashShift(){
 }
 async function renderBusinessAnalytics(){
  const host=$("businessAnalyticsContent");if(!host||!["owner","admin"].includes(currentRole))return;
- host.textContent="Računanje statistike...";
- const period=$("analyticsPeriod").value,start=new Date();if(period!=="all")start.setDate(start.getDate()-Number(period));
- const archiveResult=await db.from("business_archives").select("snapshot").eq("venue_id",currentVenueId);
- if(archiveResult.error){host.textContent="Greška pri učitavanju arhivske statistike: "+archiveResult.error.message;return;}
- const archivedOrders=(archiveResult.data||[]).flatMap(a=>Array.isArray(a.snapshot?.orders)?a.snapshot.orders.map(o=>({...o,_fromArchive:true})):[]);
- const allSales=[...orders,...archivedOrders.filter(a=>!orders.some(o=>o.id===a.id))];
- const completed=allSales.filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&(period==="all"||new Date(o.created_at)>=start));
- const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0),byDay=new Map(),byItem=new Map();
- completed.forEach(order=>{
-  const d=new Date(order.created_at),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  byDay.set(day,(byDay.get(day)||0)+Number(order.total||0));
-  (Array.isArray(order.items)?order.items:[]).forEach(item=>{
-   const id=item.id||item.name||"unknown",row=byItem.get(id)||{name:item.name||"Artikal",quantity:0,revenue:0,archivedCost:0,archivedCostKnown:true,currentQuantity:0};
-   const qty=Number(item.quantity||1);row.quantity+=qty;row.revenue+=Number(item.price||0)*qty;
-   if(order._fromArchive){if(item.archive_unit_cost===null||item.archive_unit_cost===undefined)row.archivedCostKnown=false;else row.archivedCost+=Number(item.archive_unit_cost)*qty;}
-   else row.currentQuantity+=qty;
-   byItem.set(id,row);
+ host.textContent="Računanje poslovne analitike...";
+ try{
+  const period=$("analyticsPeriod")?.value||"30",start=new Date();
+  if(period!=="all")start.setDate(start.getDate()-Number(period));
+  const ar=await db.from("business_archives").select("snapshot").eq("venue_id",currentVenueId);if(ar.error)throw ar.error;
+  const snapshots=(ar.data||[]).map(x=>x.snapshot||{});
+  const om=new Map();[...snapshots.flatMap(x=>x.orders||[]),...orders].forEach(x=>{if(x?.id)om.set(x.id,x);});
+  const sales=[...om.values()].filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&(period==="all"||new Date(o.created_at)>=start));
+  const revenue=sales.reduce((n,o)=>n+Number(o.total||0),0),byDay=new Map(),byItem=new Map(),byWeekday=new Map(),byHour=new Map();
+  sales.forEach(o=>{
+   const d=new Date(o.created_at),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+   byDay.set(day,(byDay.get(day)||0)+Number(o.total||0));
+   const wd=d.toLocaleDateString("sr-RS",{weekday:"long"});byWeekday.set(wd,(byWeekday.get(wd)||0)+Number(o.total||0));
+   const hr=String(d.getHours()).padStart(2,"0")+":00";byHour.set(hr,(byHour.get(hr)||0)+1);
+   (Array.isArray(o.items)?o.items:[]).forEach(i=>{const id=i.id||i.name||"unknown",x=byItem.get(id)||{name:i.name||"Artikal",qty:0,revenue:0};const q=Number(i.quantity||1);x.qty+=q;x.revenue+=Number(i.price||0)*q;byItem.set(id,x);});
   });
- });
- const results=await Promise.all([
-  db.from("inventory_recipes").select("menu_item_id,inventory_item_id,quantity_per_item").eq("venue_id",currentVenueId),
-  db.from("inventory_items").select("id,cost_price").eq("venue_id",currentVenueId)
- ]);
- if(results[0].error||results[1].error){host.textContent="Greška pri učitavanju nabavnih cena.";return;}
- const costs=new Map((results[1].data||[]).map(x=>[x.id,x.cost_price===null?null:Number(x.cost_price)])),costByMenu=new Map();
- (results[0].data||[]).forEach(r=>{
-  const cost=costs.get(r.inventory_item_id),row=costByMenu.get(r.menu_item_id)||{cost:0,complete:true};
-  if(cost===null||cost===undefined)row.complete=false;else row.cost+=Number(r.quantity_per_item)*cost;
-  costByMenu.set(r.menu_item_id,row);
- });
- const ids=[...byItem.keys()].filter(id=>/^[0-9a-f-]{36}$/i.test(String(id)));
- const nameResult=ids.length?await db.from("menu_items").select("id,name").in("id",ids):{data:[],error:null};
- const names=new Map((nameResult.data||[]).map(x=>[x.id,x.name]));
- const ranked=[...byItem.entries()].map(entry=>{
-  const id=entry[0],row=entry[1],cost=costByMenu.get(id),currentKnown=row.currentQuantity===0||(!!cost&&cost.complete),known=row.archivedCostKnown&&currentKnown;
-  const costTotal=row.archivedCost+(row.currentQuantity&&cost?cost.cost*row.currentQuantity:0);
-  return {name:names.get(id)||row.name,quantity:row.quantity,revenue:row.revenue,margin:known?row.revenue-costTotal:null};
- }).sort((a,b)=>b.quantity-a.quantity);
- const margin=ranked.filter(x=>x.margin!==null).reduce((sum,x)=>sum+x.margin,0);
- const pricedCount=(results[1].data||[]).filter(x=>x.cost_price!==null&&x.cost_price!==undefined).length,totalInventoryCount=(results[1].data||[]).length,knownMarginCount=ranked.filter(x=>x.margin!==null).length;
- const days=[...byDay.entries()].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,14);
- const productRows=ranked.length?ranked.slice(0,20).map(x=>"<tr><td><strong>"+escapeHtml(x.name)+"</strong></td><td>"+x.quantity+"</td><td>"+formatMoney(x.revenue)+"</td><td>"+(x.margin===null?"NEMA NABAVNIH CENA":formatMoney(x.margin))+"</td></tr>").join(""):"<tr><td colspan=\"4\">Nema prodaje u izabranom periodu.</td></tr>";
- const dayRows=days.length?days.map(x=>"<tr><td>"+x[0].split("-").reverse().join(".")+"</td><td>"+formatMoney(x[1])+"</td></tr>").join(""):"<tr><td colspan=\"2\">Nema podataka.</td></tr>";
- host.innerHTML="<div class=\"stats\" style=\"margin-bottom:16px\"><div class=\"stat green\"><span>PROMET ZAVRŠENIH PORUDŽBINA</span><strong>"+formatMoney(revenue)+"</strong></div><div class=\"stat blue\"><span>BROJ PORUDŽBINA</span><strong>"+completed.length+"</strong></div><div class=\"stat gold\"><span>BRUTO MARŽA — POZNATI NORMATIVI</span><strong>"+(knownMarginCount?formatMoney(margin):"UNESI CENE")+"</strong></div></div><p class=\"inventory-muted\" style=\"margin-bottom:12px\">Unete nabavne cene: "+pricedCount+"/"+totalInventoryCount+". Marža je izračunata za "+knownMarginCount+" prodatih artikala sa potpunim normativom i cenama svih sastojaka. U magacinu unesi nabavnu cenu po jedinici mere (RSD po g, ml ili kom), pa klikni SAČUVAJ. Nepoznate cene se ne procenjuju.</p><h4>NAJPRODAVANIJI ARTIKLI</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>ARTIKAL</th><th>KOLIČINA</th><th>PROMET</th><th>BRUTO MARŽA</th></tr></thead><tbody>"+productRows+"</tbody></table></div><h4 style=\"margin:18px 0 8px\">PROMET PO DANIMA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>DATUM</th><th>PROMET</th></tr></thead><tbody>"+dayRows+"</tbody></table></div>";
+  const [payments,recipes,stock]=await Promise.all([
+   fetchArchiveRows(()=>db.from("order_payments").select("id,amount,payment_method,created_at").eq("venue_id",currentVenueId).order("created_at"),500),
+   db.from("inventory_recipes").select("menu_item_id,inventory_item_id,quantity_per_item").eq("venue_id",currentVenueId),
+   db.from("inventory_items").select("id,cost_price").eq("venue_id",currentVenueId)
+  ]);
+  if(recipes.error||stock.error)throw recipes.error||stock.error;
+  const pm=new Map();[...snapshots.flatMap(x=>x.payments||[]),...payments].forEach(x=>{if(x?.id)pm.set(x.id,x);});
+  const pay=[...pm.values()].filter(x=>period==="all"||new Date(x.created_at)>=start),methods=new Map();
+  pay.forEach(x=>{const k=x.payment_method||"Ostalo";methods.set(k,(methods.get(k)||0)+Number(x.amount||0));});
+  const cost=new Map((stock.data||[]).map(x=>[x.id,x.cost_price===null?null:Number(x.cost_price)])),recipeCost=new Map();
+  (recipes.data||[]).forEach(x=>{const c=cost.get(x.inventory_item_id),v=recipeCost.get(x.menu_item_id)||{value:0,ok:true};if(c===null||c===undefined)v.ok=false;else v.value+=Number(x.quantity_per_item)*c;recipeCost.set(x.menu_item_id,v);});
+  const ids=[...byItem.keys()].filter(x=>/^[0-9a-f-]{36}$/i.test(String(x))),nr=ids.length?await db.from("menu_items").select("id,name").in("id",ids):{data:[],error:null};if(nr.error)throw nr.error;
+  const nm=new Map((nr.data||[]).map(x=>[x.id,x.name]));
+  const items=[...byItem.entries()].map(([id,x])=>({name:nm.get(id)||x.name,qty:x.qty,revenue:x.revenue,margin:recipeCost.get(id)?.ok?x.revenue-x.qty*recipeCost.get(id).value:null})).sort((x,y)=>y.revenue-x.revenue);
+  const peakDay=[...byWeekday].sort((x,y)=>y[1]-x[1])[0],peakHour=[...byHour].sort((x,y)=>y[1]-x[1])[0],days=[...byDay].sort((x,y)=>y[0].localeCompare(x[0])).slice(0,14);
+  const prevStart=new Date(start);if(period!=="all")prevStart.setDate(prevStart.getDate()-Number(period));
+  const prev=period==="all"?null:[...om.values()].filter(o=>o.status==="zavrseno"&&!isWaiterRequest(o)&&new Date(o.created_at)>=prevStart&&new Date(o.created_at)<start).reduce((n,o)=>n+Number(o.total||0),0);
+  const change=prev===null||prev===0?null:(revenue-prev)/prev*100;
+  const productRows=items.slice(0,15).map(x=>"<tr><td><strong>"+escapeHtml(x.name)+"</strong></td><td>"+x.qty.toLocaleString("sr-RS")+"</td><td>"+formatMoney(x.revenue)+"</td><td>"+(x.margin===null?"NEMA CENE":formatMoney(x.margin))+"</td></tr>").join("")||"<tr><td colspan=\"4\">Nema prodaje.</td></tr>";
+  const methodRows=[...methods].sort((x,y)=>y[1]-x[1]).map(x=>"<tr><td>"+escapeHtml(x[0])+"</td><td>"+formatMoney(x[1])+"</td></tr>").join("")||"<tr><td colspan=\"2\">Nema uplata.</td></tr>";
+  const dayRows=days.map(x=>"<tr><td>"+x[0].split("-").reverse().join(".")+"</td><td>"+formatMoney(x[1])+"</td></tr>").join("")||"<tr><td colspan=\"2\">Nema podataka.</td></tr>";
+  const margin=items.filter(x=>x.margin!==null).reduce((n,x)=>n+x.margin,0),known=items.filter(x=>x.margin!==null).length;
+  host.innerHTML="<div class=\"stats\" style=\"margin-bottom:16px\"><div class=\"stat green\"><span>PROMET</span><strong>"+formatMoney(revenue)+"</strong></div><div class=\"stat blue\"><span>ZAVRŠENE PORUDŽBINE</span><strong>"+sales.length+"</strong></div><div class=\"stat gold\"><span>PROSEČAN RAČUN</span><strong>"+formatMoney(sales.length?revenue/sales.length:0)+"</strong></div><div class=\"stat\"><span>UPLATE</span><strong>"+pay.length+"</strong></div><div class=\"stat\"><span>PROMENA U ODNOSU NA PRETHODNI PERIOD</span><strong>"+(change===null?"—":(change>0?"+":"")+change.toFixed(1)+"%")+"</strong></div><div class=\"stat\"><span>POZNATA BRUTO MARŽA</span><strong>"+(known?formatMoney(margin):"—")+"</strong></div></div>"+
+  "<p class=\"inventory-muted\" style=\"margin-bottom:14px\">Najprometniji dan: <strong>"+(peakDay?escapeHtml(peakDay[0])+" · "+formatMoney(peakDay[1]):"—")+"</strong> · Najaktivniji sat: <strong>"+(peakHour?peakHour[0]+" · "+peakHour[1]+" porudžbina":"—")+"</strong>. Marža se prikazuje samo za artikle sa unetim kompletnim normativom i cenama.</p>"+
+  "<h4>NAJPRODAVANIJI ARTIKLI PO PROMETU</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>ARTIKAL</th><th>KOLIČINA</th><th>PROMET</th><th>BRUTO MARŽA</th></tr></thead><tbody>"+productRows+"</tbody></table></div>"+
+  "<h4 style=\"margin:18px 0 8px\">UPLATE PO NAČINU PLAĆANJA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>NAČIN</th><th>IZNOS</th></tr></thead><tbody>"+methodRows+"</tbody></table></div>"+
+  "<h4 style=\"margin:18px 0 8px\">PROMET PO DANIMA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>DATUM</th><th>PROMET</th></tr></thead><tbody>"+dayRows+"</tbody></table></div>";
+ }catch(err){console.error(err);host.textContent="Greška pri računanju analitike: "+err.message;}
 }
+
 async function loadEmployeeActivity(){
  const host=$("employeeActivity");if(!host||!["owner","admin"].includes(currentRole))return;
- let activity=[],shifts=[];
+ host.textContent="Učitavanje zaposlenih i smena...";
  try{
-  [activity,shifts]=await Promise.all([
+  const period=$("employeePeriod")?.value||"30",start=new Date();if(period!=="all")start.setDate(start.getDate()-Number(period));
+  const [a,sh,p,m,pr,ar]=await Promise.all([
    fetchArchiveRows(()=>db.from("order_activity").select("id,order_id,user_id,action,old_value,new_value,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}),500),
-   fetchArchiveRows(()=>db.from("cash_shifts").select("id,opened_by,closed_by,opened_at,closed_at,opening_cash,cash_sales,expected_cash,counted_cash,difference,notes,status").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}),500)
+   fetchArchiveRows(()=>db.from("cash_shifts").select("id,opened_by,closed_by,opened_at,closed_at,opening_cash,cash_sales,expected_cash,counted_cash,difference,notes,status").eq("venue_id",currentVenueId).order("opened_at",{ascending:false}),500),
+   fetchArchiveRows(()=>db.from("order_payments").select("id,order_id,amount,payment_method,paid_by,created_at").eq("venue_id",currentVenueId).order("created_at",{ascending:false}),500),
+   db.from("venue_members").select("user_id,role,is_active").eq("venue_id",currentVenueId),
+   db.from("profiles").select("user_id,display_name,is_active").limit(1000),
+   db.from("business_archives").select("snapshot").eq("venue_id",currentVenueId)
   ]);
- }catch(error){host.textContent="Greška pri učitavanju kompletne evidencije zaposlenih i smena: "+error.message;return;}
- const ids=[...new Set([...activity.map(x=>x.user_id),...shifts.flatMap(x=>[x.opened_by,x.closed_by])].filter(Boolean))];
- const profileResult=ids.length?await db.from("profiles").select("user_id,display_name").in("user_id",ids):{data:[],error:null};
- if(profileResult.error){host.textContent="Greška pri učitavanju imena zaposlenih: "+profileResult.error.message;return;}
- const names=new Map((profileResult.data||[]).map(x=>[x.user_id,x.display_name||"Zaposleni"]));
- const labels={created:"Kreirana porudžbina",accepted:"Prihvaćena",preparing:"Početak pripreme",completed:"Završena",payment:"Naplata",cancelled:"Otkazana",status_changed:"Promena statusa",deleted:"Obrisana porudžbina"};
- const events=[
-  ...activity.map(x=>({at:x.created_at,userId:x.user_id,action:labels[x.action]||x.action,table:orders.find(o=>o.id===x.order_id)?.table_number||(x.action==="deleted"?x.old_value:"—")||"—",detail:[x.old_value,x.new_value].filter(Boolean).join(" → ")||"—",kind:x.action==="cancelled"?"cancelled":x.action==="payment"?"payment":""})),
-  ...shifts.flatMap(x=>{
-   const result=[{at:x.opened_at,userId:x.opened_by,action:"Otvorena smena",table:"—",detail:"Početni novac: "+formatMoney(x.opening_cash),kind:"shift"}];
-   if(x.closed_at)result.push({at:x.closed_at,userId:x.closed_by,action:"Zatvorena smena",table:"—",detail:"Prebrojano: "+formatMoney(x.counted_cash)+" · Razlika: "+formatMoney(x.difference)+(x.notes?" · Napomena: "+x.notes:""),kind:"shift"});
-   return result;
-  })
- ].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,200);
- const rows=events.map(x=>{
-  const style=x.kind==="cancelled"?"background:rgba(220,38,38,.13);color:#f87171;":x.kind==="payment"?"background:rgba(22,163,74,.13);color:#4ade80;":x.kind==="shift"?"background:rgba(148,163,184,.06);border-top:2px solid var(--gold2);border-bottom:2px solid var(--gold2);":"";
-  const edge=x.kind==="shift"?"border-left:2px solid var(--gold2);":"";
-  const right=x.kind==="shift"?"border-right:2px solid var(--gold2);":"";
-  return "<tr style=\""+style+"\"><td style=\""+edge+"\">"+new Date(x.at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(names.get(x.userId)||(x.userId?"Nepoznat zaposleni":"Gost / QR"))+"</td><td><strong>"+escapeHtml(x.action)+"</strong></td><td>"+escapeHtml(x.table)+"</td><td style=\""+right+"\">"+escapeHtml(x.detail)+"</td></tr>";
- }).join("");
- host.innerHTML=rows?"<div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>DETALJI</th></tr></thead><tbody>"+rows+"</tbody></table></div>":"<p class=\"inventory-muted\">Još nema zabeleženih aktivnosti.</p>";
+  for(const x of [m,pr,ar])if(x.error)throw x.error;
+  const snaps=(ar.data||[]).map(x=>x.snapshot||{}),unique=rows=>{const map=new Map();(rows||[]).forEach(x=>{if(x?.id)map.set(x.id,x);});return [...map.values()];};
+  const activity=unique(snaps.flatMap(x=>x.activity||[]).concat(a)),shifts=unique(snaps.flatMap(x=>x.shifts||[]).concat(sh)),payments=unique(snaps.flatMap(x=>x.payments||[]).concat(p));
+  const within=d=>period==="all"||new Date(d)>=start,acts=activity.filter(x=>within(x.created_at)),shiftRows=shifts.filter(x=>within(x.opened_at)||(x.closed_at&&within(x.closed_at))),paid=payments.filter(x=>within(x.created_at));
+  const profiles=new Map((pr.data||[]).map(x=>[x.user_id,x])),name=id=>profiles.get(id)?.display_name||"Zaposleni",stats=new Map();
+  const get=id=>{if(!stats.has(id))stats.set(id,{amount:0,payments:0,actions:0,shifts:0,hours:0});return stats.get(id);};
+  paid.forEach(x=>{if(x.paid_by){const z=get(x.paid_by);z.amount+=Number(x.amount||0);z.payments++;}});
+  acts.forEach(x=>{if(x.user_id)get(x.user_id).actions++;});
+  shiftRows.forEach(x=>{if(x.opened_by){const z=get(x.opened_by);z.shifts++;if(x.closed_at)z.hours+=Math.max(0,(new Date(x.closed_at)-new Date(x.opened_at))/3600000);}});
+  const employees=(m.data||[]).filter(x=>x.is_active!==false).map(x=>{const z=stats.get(x.user_id)||{amount:0,payments:0,actions:0,shifts:0,hours:0};return "<tr><td><strong>"+escapeHtml(name(x.user_id))+"</strong></td><td>"+escapeHtml(x.role||"staff")+"</td><td>"+formatMoney(z.amount)+"</td><td>"+z.payments+"</td><td>"+z.actions+"</td><td>"+z.shifts+"</td><td>"+z.hours.toFixed(1)+" h</td></tr>";}).join("");
+  const events=[
+   ...acts.map(x=>({at:x.created_at,uid:x.user_id,action:({created:"Kreirana porudžbina",accepted:"Prihvaćena",preparing:"Početak pripreme",completed:"Završena",payment:"Naplata",cancelled:"Otkazana",status_changed:"Promena statusa",deleted:"Obrisana porudžbina"})[x.action]||x.action,table:orders.find(o=>o.id===x.order_id)?.table_number||"—",detail:[x.old_value,x.new_value].filter(Boolean).join(" → ")||"—"})),
+   ...paid.map(x=>({at:x.created_at,uid:x.paid_by,action:"Naplata",table:orders.find(o=>o.id===x.order_id)?.table_number||"—",detail:(x.payment_method||"—")+" · "+formatMoney(x.amount)})),
+   ...shiftRows.flatMap(x=>[{at:x.opened_at,uid:x.opened_by,action:"Otvorena smena",table:"—",detail:"Početni novac: "+formatMoney(x.opening_cash)},...(x.closed_at?[{at:x.closed_at,uid:x.closed_by,action:"Zatvorena smena",table:"—",detail:"Prebrojano: "+formatMoney(x.counted_cash)+" · Razlika: "+formatMoney(x.difference)+(x.notes?" · "+x.notes:"")}]:[])])
+  ].sort((x,y)=>new Date(y.at)-new Date(x.at)).slice(0,200);
+  const rows=events.map(x=>"<tr><td>"+new Date(x.at).toLocaleString("sr-RS")+"</td><td>"+escapeHtml(x.uid?name(x.uid):"Gost / QR")+"</td><td><strong>"+escapeHtml(x.action)+"</strong></td><td>"+escapeHtml(x.table)+"</td><td>"+escapeHtml(x.detail)+"</td></tr>").join("");
+  host.innerHTML="<div class=\"stats\" style=\"margin:12px 0 16px\"><div class=\"stat green\"><span>NAPLAĆENO</span><strong>"+formatMoney(paid.reduce((n,x)=>n+Number(x.amount||0),0))+"</strong></div><div class=\"stat blue\"><span>UPLATE</span><strong>"+paid.length+"</strong></div><div class=\"stat gold\"><span>AKTIVNOSTI</span><strong>"+acts.length+"</strong></div></div>"+
+   "<h4>UČINAK ZAPOSLENIH</h4><p class=\"inventory-muted\" style=\"margin:6px 0 10px\">Naplate se pripisuju zaposlenom evidentiranom kao primalac uplate. Trajanje se računa samo za zatvorene smene.</p><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>ZAPOSLENI</th><th>ULOGA</th><th>NAPLAĆENO</th><th>UPLATE</th><th>AKTIVNOSTI</th><th>SMENE</th><th>TRAJANJE</th></tr></thead><tbody>"+(employees||"<tr><td colspan=\"7\">Nema aktivnih članova.</td></tr>")+"</tbody></table></div>"+
+   "<h4 style=\"margin:20px 0 8px\">DETALJNA EVIDENCIJA · POSLEDNJIH 200 DOGAĐAJA</h4><div class=\"inventory-table-wrap\"><table class=\"inventory-table\"><thead><tr><th>VREME</th><th>ZAPOSLENI</th><th>AKCIJA</th><th>STO</th><th>DETALJI</th></tr></thead><tbody>"+(rows||"<tr><td colspan=\"5\">Još nema događaja.</td></tr>")+"</tbody></table></div>";
+ }catch(err){console.error(err);host.textContent="Greška pri učitavanju zaposlenih i smena: "+err.message;}
 }
 function printInventoryDailyConsumption(){
  const host=$("inventoryDailyConsumption");if(!host||!host.querySelector("table")){alert("Nema dnevne potrošnje za štampu.");return;}
