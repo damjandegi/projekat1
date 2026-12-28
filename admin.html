@@ -477,19 +477,28 @@ input:focus{border-color:var(--gold)}
 </div>
 
 
-<!-- MODAL ZA NAPLATU U KESU -->
+<!-- MODAL ZA IZBOR NAPLATE I ZAVRŠETAK PORUDŽBINE -->
 <div id="cashPaymentModal" class="modal hidden">
  <div class="modal-box">
-  <h2>NAPLATA U KEŠU</h2>
+  <h2>NAPLATA I ZAVRŠETAK</h2>
   <p id="cashPaymentOrderInfo">Iznos porudžbine: 0 RSD</p>
-  <label for="cashPaymentReceived" style="display:block;color:var(--muted);font-size:11px;margin-top:14px">PRIMLJEN IZNOS (RSD)</label>
-  <input id="cashPaymentReceived" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Unesi primljen iznos">
-  <p id="cashPaymentChange" style="color:var(--gold2);font-weight:bold">Kusur: 0 RSD</p>
-  <div class="order-buttons">
+  <p style="margin:14px 0 8px;color:var(--muted);font-size:12px">IZABERI NAČIN PLAĆANJA</p>
+  <div id="paymentMethodChoices" class="order-buttons">
+   <button type="button" class="cash-button" onclick="selectPaymentMethod('kes')">KEŠ</button>
+   <button type="button" class="accept" onclick="selectPaymentMethod('kartica')">KARTICA</button>
+  </div>
+  <div id="cashPaymentFields" class="hidden">
+   <label for="cashPaymentReceived" style="display:block;color:var(--muted);font-size:11px;margin-top:14px">PRIMLJEN IZNOS (RSD)</label>
+   <input id="cashPaymentReceived" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Unesi primljen iznos">
+   <p id="cashPaymentChange" style="color:var(--gold2);font-weight:bold">Kusur: 0 RSD</p>
+  </div>
+  <p id="cardPaymentInfo" class="hidden" style="margin-top:14px">Plaćanje karticom prvo izvrši na POS terminalu. Potvrdi ovde tek kada terminal odobri transakciju.</p>
+  <div class="order-buttons" style="margin-top:18px">
    <button type="button" class="secondary" onclick="closeCashPayment()">ODUSTANI</button>
-   <button type="button" class="cash-button" onclick="confirmCashPayment()">POTVRDI NAPLATU</button>
+   <button id="confirmPaymentButton" type="button" class="cash-button" onclick="confirmCashPayment()" disabled>POTVRDI NAPLATU I ZAVRŠI</button>
   </div>
  </div>
+</div>
 </div>
 
 <script>
@@ -916,10 +925,10 @@ function renderOrders(){
   }else if(currentPage==="completed"){
    if(!order.payment_method){
     buttons+=`
-     <button class="cash-button" onclick="openCashPayment('${order.id}')">NAPLATI U KEŠU</button>
+     <button class="cash-button" onclick="openCashPayment('${order.id}')">NAPLATI</button>
     `;
    }else{
-    buttons+=`<span class="paid-label">PLAĆENO — KEŠ</span>`;
+    buttons+=`<span class="paid-label">PLAĆENO — ${order.payment_method==="kartica"?"KARTICA":"KEŠ"}</span>`;
    }
 
    if(["owner","admin"].includes(currentRole)){
@@ -964,12 +973,12 @@ function renderOrders(){
    }
 
    if(order.status==="isporuceno"){
-    buttons+=`
-     <button class="finish" onclick="updateStatus('${order.id}','zavrseno')">
-      ZAVRŠI PORUDŽBINU
-     </button>
-    `;
-   }
+     buttons+=`
+      <button class="finish" onclick="openCashPayment('${order.id}')">
+       NAPLATI I ZAVRŠI
+      </button>
+     `;
+    }
   }
 
   return `
@@ -1029,24 +1038,41 @@ async function updateStatus(orderId,newStatus){
  await loadOrders();
 }
 
-/* NAPLATA - SAMO KES */
+/* NAPLATA I ZAVRŠETAK PORUDŽBINE */
 let cashPaymentOrderId=null;
+let selectedPaymentMethod=null;
 function openCashPayment(orderId){
  const order=orders.find(o=>o.id===orderId);
  if(!order||isWaiterRequest(order)){alert("Poziv osoblju ne može da se naplati kao porudžbina.");return;}
- if(order.status!=="zavrseno"){alert("Porudžbina mora prvo biti završena.");return;}
- if(order.payment_method){alert("Ova porudžbina je već naplaćena.");return;}
+ if(!["isporuceno","zavrseno"].includes(order.status)){alert("Porudžbina prvo mora biti isporučena.");return;}
+ if(order.payment_method){alert("Ova porudžbina je već plaćena.");return;}
  cashPaymentOrderId=orderId;
+ selectedPaymentMethod=null;
  const total=Number(order.total||0);
  $("cashPaymentOrderInfo").textContent="Iznos porudžbine: "+formatMoney(total);
  $("cashPaymentReceived").value=total.toFixed(2);
- updateCashPaymentChange();
+ $("cashPaymentFields").classList.add("hidden");
+ $("cardPaymentInfo").classList.add("hidden");
+ $("confirmPaymentButton").disabled=true;
  $("cashPaymentModal").classList.remove("hidden");
- $("cashPaymentReceived").focus();
+}
+function selectPaymentMethod(method){
+ if(!["kes","kartica"].includes(method))return;
+ selectedPaymentMethod=method;
+ const isCash=method==="kes";
+ $("cashPaymentFields").classList.toggle("hidden",!isCash);
+ $("cardPaymentInfo").classList.toggle("hidden",isCash);
+ $("confirmPaymentButton").disabled=false;
+ if(isCash){
+  updateCashPaymentChange();
+  $("cashPaymentReceived").focus();
+ }
 }
 function closeCashPayment(){
  $("cashPaymentModal").classList.add("hidden");
  cashPaymentOrderId=null;
+ selectedPaymentMethod=null;
+ $("confirmPaymentButton").disabled=true;
 }
 function updateCashPaymentChange(){
  const order=orders.find(o=>o.id===cashPaymentOrderId);
@@ -1058,19 +1084,26 @@ function updateCashPaymentChange(){
 async function confirmCashPayment(){
  const orderId=cashPaymentOrderId;
  const order=orders.find(o=>o.id===orderId);
- if(!order||order.status!=="zavrseno"||order.payment_method){
-  alert("Porudžbina više nije dostupna za naplatu.");
+ if(!order||!["isporuceno","zavrseno"].includes(order.status)||order.payment_method||!selectedPaymentMethod){
+  alert("Porudžbina više nije dostupna za naplatu ili nije izabran način plaćanja.");
   closeCashPayment();
   await loadOrders();
   return;
  }
- const received=Number($("cashPaymentReceived").value);
  const total=Number(order.total||0);
- if(!Number.isFinite(received)||received<total||received<=0){alert("Primljen iznos mora biti najmanje "+formatMoney(total)+".");return;}
- const button=$("cashPaymentModal").querySelector(".cash-button");
+ const received=selectedPaymentMethod==="kartica"?total:Number($("cashPaymentReceived").value);
+ if(selectedPaymentMethod==="kes"&&(!Number.isFinite(received)||received<total||received<=0)){
+  alert("Primljen iznos mora biti najmanje "+formatMoney(total)+".");
+  return;
+ }
+ const button=$("confirmPaymentButton");
  button.disabled=true;
  try{
-  const {error}=await db.rpc("record_order_payment",{p_order_id:orderId,p_payment_method:"kes",p_received_amount:received});
+  const {error}=await db.rpc("record_order_payment",{
+   p_order_id:orderId,
+   p_payment_method:selectedPaymentMethod,
+   p_received_amount:received
+  });
   if(error)throw error;
   closeCashPayment();
   await loadOrders();
