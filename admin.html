@@ -149,6 +149,18 @@ input:focus{border-color:var(--gold)}
 /* INVENTAR */
 .inventory-section{display:grid;gap:16px}
 .inventory-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;min-width:0}
+.fiscal-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fiscal-config-grid label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.fiscal-config-grid input,.fiscal-config-grid select{width:100%;padding:11px;margin:0;background:#0d1118;border:1px solid var(--border);color:white;border-radius:8px;min-width:0}
+.fiscal-security-note{display:grid;gap:5px;margin-top:18px;padding:13px;border:1px solid #4b4938;background:#211f19;border-radius:9px;font-size:12px;color:#d6d0bd;line-height:1.5}
+.fiscal-security-note strong{color:var(--gold2)}
+.fiscal-receipt-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--border);font-size:12px}
+.fiscal-receipt-row:last-child{border-bottom:0}
+.fiscal-receipt-meta{color:var(--muted);font-size:10px;margin-top:5px}
+.fiscal-status-pill{display:inline-block;padding:5px 8px;border-radius:6px;font-size:10px;font-weight:900;background:#292f3b;color:#d6dce7}
+.fiscal-status-pill.success{background:#17452f;color:#9ee3bd}
+.fiscal-status-pill.failed{background:#51272b;color:#ffaaaa}
+@media(max-width:520px){.fiscal-config-grid{grid-template-columns:1fr}.fiscal-receipt-row{align-items:flex-start;flex-direction:column}}
 .inventory-card h3{color:var(--gold2);font-size:15px;margin-bottom:14px}
 .inventory-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
 .inventory-form label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
@@ -319,6 +331,7 @@ input:focus{border-color:var(--gold)}
    <button id="completedPageButton" class="nav-btn" onclick="showPage('completed')"><span class="nav-icon">✓</span> ZAVRŠENE</button>
    <button id="mapPageButton" class="nav-btn" onclick="showPage('map')"><span class="nav-icon">▦</span> MAPA STOLOVA</button>
    <button id="reservationsPageButton" class="nav-btn" onclick="showPage('reservations')"><span class="nav-icon">▣</span> REZERVACIJE</button>
+   <button id="fiscalPageButton" class="nav-btn hidden" onclick="showPage('fiscal')"><span class="nav-icon">▤</span> FISKALIZACIJA</button>
    <button id="inventoryPageButton" class="nav-btn hidden" onclick="showPage('inventory')"><span class="nav-icon">▤</span> INVENTAR</button>
    <button id="businessPageButton" class="nav-btn hidden" onclick="showPage('business')"><span class="nav-icon">◫</span> POSLOVANJE</button>
   </aside>
@@ -356,6 +369,37 @@ input:focus{border-color:var(--gold)}
     </div>
     <div class="inventory-card"><h3>SPISAK REZERVACIJA</h3><div id="reservationList" class="inventory-history">Učitavanje rezervacija...</div></div>
    </section>
+   <section id="fiscalPanel" class="inventory-section hidden">
+    <div class="inventory-card">
+     <div class="inventory-purchase-heading">
+      <h3>FISKALNA INTEGRACIJA</h3>
+      <span id="fiscalConnectionBadge" class="inventory-pill low">NIJE POVEZANO</span>
+     </div>
+     <p class="inventory-muted" style="line-height:1.6;margin:12px 0 18px">
+      Podešavanja za HAFiskal Cloud API. Ovo su samo parametri lokala; API ključ se ne čuva u browseru niti u javnoj tabeli.
+     </p>
+     <div class="fiscal-config-grid">
+      <div><label for="fiscalProvider">Fiskalni provajder</label><select id="fiscalProvider"><option value="hafiskal">HAFiskal Cloud API</option></select></div>
+      <div><label for="fiscalEnvironment">Okruženje</label><select id="fiscalEnvironment"><option value="test">TEST — probna fiskalizacija</option><option value="production">PRODUKCIJA — pravi računi</option></select></div>
+      <div><label for="fiscalLocationRef">Oznaka poslovne lokacije (opciono)</label><input id="fiscalLocationRef" maxlength="120" placeholder="Unosi se prema HAFiskal nalogu"></div>
+     </div>
+     <p class="inventory-muted" style="margin:10px 0">Produkcioni režim još nije aktivan. Sam izbor opcije ne šalje račune i ne uključuje fiskalizaciju.</p>
+     <div class="inventory-actions">
+      <button class="primary" type="button" onclick="saveFiscalSettings()">SAČUVAJ PODEŠAVANJA</button>
+      <button class="secondary" type="button" onclick="loadFiscalPanel()">OSVEŽI</button>
+     </div>
+     <p id="fiscalSettingsMessage" class="inventory-muted" style="margin-top:12px" aria-live="polite"></p>
+     <div class="fiscal-security-note">
+      <strong>Bezbednost API ključa</strong>
+      <span>Ključ ćemo kasnije dodati u Supabase Edge Function Secrets. Nikada ga ne unosimo u admin.html, javni GitHub kod ili tabelu dostupnu osoblju.</span>
+     </div>
+    </div>
+    <div class="inventory-card">
+     <h3>POSLEDNJI FISKALNI RAČUNI</h3>
+     <div id="fiscalReceiptList" class="inventory-history"><p class="inventory-muted">Još nema fiskalnih računa.</p></div>
+    </div>
+   </section>
+
    <div id="mapPanel" class="map-panel hidden">
     <div id="floorTabs" class="floor-tabs"></div>
     <h3 id="floorTitle" class="floor-title"></h3>
@@ -508,6 +552,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSe
 
 let currentUser=null,currentVenueId=null,currentRole=null,currentVenueName="";
 let currentPage="active",orders=[],venueTables=[],realtimeChannel=null;
+let fiscalSettings=null;
 let ordersRefreshTimer=null,ordersLoadPromise=null;
 let currentArea="prizemlje",loadingMembership=false;
 let confirmCallback=null;
@@ -576,6 +621,7 @@ function showDashboard(){
  $("mapPageButton").style.display="";
  $("inventoryPageButton").classList.toggle("hidden",!["owner","admin"].includes(currentRole));
  $("businessPageButton").classList.toggle("hidden",!["owner","admin","staff"].includes(currentRole));
+ $("fiscalPageButton").classList.toggle("hidden",!["owner","admin"].includes(currentRole));
 
  showPage("active");
 }
@@ -702,18 +748,20 @@ async function loadVenueName(){
 }
 
 function showPage(page){
- if(!["active","completed","map","inventory","business","reservations"].includes(page))return;
+ if(!["active","completed","map","inventory","business","reservations","fiscal"].includes(page))return;
  if(page==="inventory"&&!["owner","admin"].includes(currentRole))return;
  if(page==="business"&&!["owner","admin","staff"].includes(currentRole))return;
+ if(page==="fiscal"&&!["owner","admin"].includes(currentRole))return;
 
  currentPage=page;
 
- $("orders").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business"||page==="reservations");
+ $("orders").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business"||page==="reservations"||page==="fiscal");
  $("mapPanel").classList.toggle("hidden",page!=="map");
  $("inventoryPanel").classList.toggle("hidden",page!=="inventory");
  $("businessPanel").classList.toggle("hidden",page!=="business");
  $("reservationsPanel").classList.toggle("hidden",page!=="reservations");
- $("stats").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business"||page==="reservations");
+ $("fiscalPanel").classList.toggle("hidden",page!=="fiscal");
+ $("stats").classList.toggle("hidden",page==="map"||page==="inventory"||page==="business"||page==="reservations"||page==="fiscal");
 
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active-page"));
 
@@ -723,7 +771,8 @@ function showPage(page){
   map:"mapPageButton",
   inventory:"inventoryPageButton",
   business:"businessPageButton",
-  reservations:"reservationsPageButton"
+  reservations:"reservationsPageButton",
+  fiscal:"fiscalPageButton"
  })[page];
 
  $(button)?.classList.add("active-page");
@@ -734,7 +783,8 @@ function showPage(page){
   map:"MAPA STOLOVA",
   inventory:"INVENTAR",
   business:"SMENE I POSLOVANJE",
-  reservations:"REZERVACIJE"
+  reservations:"REZERVACIJE",
+  fiscal:"FISKALIZACIJA"
  })[page];
 
  $("pageSubtitle").textContent=({
@@ -743,7 +793,8 @@ function showPage(page){
   map:"Interaktivni tlocrt lokala",
   inventory:"Zalihe, normativi i istorija promena",
   business:"Zaključivanje kase, rezultati i evidencija rada",
-  reservations:"Pregled i upravljanje rezervacijama gostiju"
+  reservations:"Pregled i upravljanje rezervacijama gostiju",
+  fiscal:"Podešavanje Cloud API veze i pregled fiskalnih računa"
  })[page];
 
  $("pdfButton").classList.toggle("hidden",page!=="completed");
@@ -757,6 +808,84 @@ function showPage(page){
  if(page==="inventory")loadInventory();
  if(page==="business")loadBusinessPage();
  if(page==="reservations"){ $("reservationStart").value ||= localDateTimeValue(new Date(Date.now()+60*60*1000)); loadReservations(); }
+ if(page==="fiscal")loadFiscalPanel();
+}
+
+async function loadFiscalPanel(){
+ if(!currentVenueId)return;
+ $("fiscalSettingsMessage").textContent="Učitavanje podešavanja...";
+ try{
+  const {data:settings,error:settingsError}=await db.from("fiscal_settings")
+   .select("provider,environment,business_location_ref,updated_at")
+   .eq("venue_id",currentVenueId).maybeSingle();
+  if(settingsError)throw settingsError;
+  fiscalSettings=settings||null;
+  $("fiscalProvider").value=settings?.provider||"hafiskal";
+  $("fiscalEnvironment").value=settings?.environment||"test";
+  $("fiscalLocationRef").value=settings?.business_location_ref||"";
+  $("fiscalConnectionBadge").textContent="API NIJE POVEZAN";
+  $("fiscalConnectionBadge").className="inventory-pill low";
+  $("fiscalSettingsMessage").textContent=settings
+   ?"Podešavanja su učitana. API ključ još nije dodat."
+   :"Još nema sačuvanih podešavanja. Podrazumevano je izabran test režim.";
+  const {data:receipts,error:receiptsError}=await db.from("fiscal_receipts")
+   .select("id,order_id,status,payment_method,total_amount,currency,fiscal_number,error_message,created_at,issued_at")
+   .eq("venue_id",currentVenueId).order("created_at",{ascending:false}).limit(25);
+  if(receiptsError)throw receiptsError;
+  if(!receipts?.length){
+   $("fiscalReceiptList").innerHTML='<p class="inventory-muted">Još nema fiskalnih računa. Nijedan račun nije poslat fiskalnom servisu.</p>';
+  }else{
+   const labels={pending:"NA ČEKANJU",succeeded:"FISKALIZOVAN",failed:"GREŠKA",unknown:"PROVERA STATUSA"};
+   $("fiscalReceiptList").innerHTML=receipts.map(r=>{
+    const status=r.status==="succeeded"?"success":r.status==="failed"?"failed":"";
+    const payment=r.payment_method==="kartica"?"KARTICA":"KEŠ";
+    const when=new Date(r.created_at).toLocaleString("sr-RS");
+    return '<div class="fiscal-receipt-row"><div><strong>'+escapeHtml(r.fiscal_number||("Porudžbina "+r.order_id.slice(0,8)))+'</strong><div class="fiscal-receipt-meta">'+escapeHtml(when)+' · '+payment+'</div></div><div style="text-align:right"><span class="fiscal-status-pill '+status+'">'+(labels[r.status]||"NEPOZNATO")+'</span><div class="fiscal-receipt-meta">'+formatMoney(Number(r.total_amount||0))+'</div></div>'+(r.error_message?'<div class="fiscal-receipt-meta">'+escapeHtml(r.error_message)+'</div>':"")+'</div>';
+   }).join("");
+  }
+ }catch(error){
+  console.error("Greška pri učitavanju fiskalizacije:",error);
+  $("fiscalSettingsMessage").textContent="Greška: "+(error.message||"Podešavanja nisu učitana.");
+  $("fiscalReceiptList").innerHTML='<p class="inventory-muted">Istorija fiskalnih računa trenutno nije dostupna.</p>';
+ }
+}
+
+async function saveFiscalSettings(){
+ if(!["owner","admin"].includes(currentRole)||!currentVenueId){
+  alert("Samo vlasnik ili administrator može menjati fiskalna podešavanja.");
+  return;
+ }
+ const button=document.querySelector('#fiscalPanel button[onclick="saveFiscalSettings()"]');
+ const environment=$("fiscalEnvironment").value;
+ const locationRef=$("fiscalLocationRef").value.trim();
+ if(!["test","production"].includes(environment)){
+  alert("Izaberi ispravno fiskalno okruženje.");
+  return;
+ }
+ if(locationRef.length>120){
+  alert("Oznaka poslovne lokacije je predugačka.");
+  return;
+ }
+ button.disabled=true;
+ $("fiscalSettingsMessage").textContent="Čuvanje podešavanja...";
+ try{
+  const {error}=await db.from("fiscal_settings").upsert({
+   venue_id:currentVenueId,
+   provider:"hafiskal",
+   environment,
+   business_location_ref:locationRef||null,
+   updated_by:currentUser.id,
+   updated_at:new Date().toISOString()
+  },{onConflict:"venue_id"});
+  if(error)throw error;
+  $("fiscalSettingsMessage").textContent="Podešavanja su sačuvana. Fiskalizacija još nije aktivirana jer API ključ i tehnička integracija nisu podešeni.";
+  await loadFiscalPanel();
+ }catch(error){
+  console.error("Greška pri čuvanju fiskalnih podešavanja:",error);
+  $("fiscalSettingsMessage").textContent="Greška pri čuvanju: "+(error.message||"Nepoznata greška.");
+ }finally{
+  button.disabled=false;
+ }
 }
 
 async function loadOrders(){
@@ -2124,6 +2253,8 @@ window.logout=logout;
 window.showPage=showPage;
 window.createReservation=createReservation;
 window.loadReservations=loadReservations;
+window.loadFiscalPanel=loadFiscalPanel;
+window.saveFiscalSettings=saveFiscalSettings;
 window.setReservationStatus=setReservationStatus;
 window.updateStatus=updateStatus;
 window.openCashPayment=openCashPayment;
