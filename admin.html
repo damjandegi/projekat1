@@ -1069,11 +1069,18 @@ async function confirmCashPayment(){
  if(!Number.isFinite(received)||received<total||received<=0){alert("Primljen iznos mora biti najmanje "+formatMoney(total)+".");return;}
  const button=$("cashPaymentModal").querySelector(".cash-button");
  button.disabled=true;
- const {error}=await db.rpc("record_order_payment",{p_order_id:orderId,p_payment_method:"kes",p_received_amount:received});
- button.disabled=false;
- if(error){alert("Plaćanje nije evidentirano: "+error.message);return;}
- closeCashPayment();
- await loadOrders();
+ try{
+  const {error}=await db.rpc("record_order_payment",{p_order_id:orderId,p_payment_method:"kes",p_received_amount:received});
+  if(error)throw error;
+  closeCashPayment();
+  await loadOrders();
+ }catch(error){
+  console.error("Greška pri potvrdi naplate:",error);
+  alert("Naplata ili osvežavanje stanja nisu potvrđeni. Proverite da li je porudžbina označena kao plaćena pre novog pokušaja.\n"+(error.message||"Nepoznata greška."));
+  try{await loadOrders();}catch(refreshError){console.error("Osvežavanje porudžbina nije uspelo:",refreshError);}
+ }finally{
+  button.disabled=false;
+ }
 }
 
 /* BRISANJE POZIVA OSOBLJU */
